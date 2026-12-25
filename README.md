@@ -29,3 +29,4 @@ Keep it lab-only (local VM, NAT or host-only network). Do not port-forward it.
 ## Done when
 The printed session matches the order in data/log/cowrie.json.
 "# trapx-honeypot-threat-intelligence-replay-theater" 
+"# trapx-honeypot-threat-intelligence-replay-theater" 
