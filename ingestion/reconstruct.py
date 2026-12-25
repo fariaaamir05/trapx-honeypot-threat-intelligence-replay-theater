@@ -11,6 +11,9 @@ import sys
 URL_RE = re.compile(r"""(?:https?|ftp|tftp)://[^\s'";|&<>]+""")
 
 
+FILE_EVENTS = {"cowrie.session.file_download", "cowrie.session.file_upload"}
+
+
 def load_events(db, session_id):
     rows = db.execute(
         "SELECT raw_json FROM events WHERE session_id=? ORDER BY timestamp, id",
@@ -24,7 +27,8 @@ def extract_indicators(events):
     for e in events:
         if e.get("src_ip"):
             found.add(("ip", e["src_ip"]))
-        if e.get("shasum"):
+        # only attacker files: log.closed also has a shasum (the TTY recording)
+        if e.get("shasum") and e.get("eventid") in FILE_EVENTS:
             found.add(("hash", e["shasum"]))
         for field in ("url", "input"):
             for url in URL_RE.findall(str(e.get(field) or "")):
@@ -42,6 +46,8 @@ def save(db, session_id, events, indicators):
             PRIMARY KEY(session_id, type, indicator))""")
         db.execute("UPDATE sessions SET event_count=? WHERE session_id=?",
                    (len(events), session_id))
+        # replace old results, so a corrected rule also removes wrong rows
+        db.execute("DELETE FROM session_indicators WHERE session_id=?", (session_id,))
         db.executemany("INSERT OR IGNORE INTO session_indicators VALUES(?,?,?)",
                        [(session_id, kind, value) for kind, value in indicators])
 

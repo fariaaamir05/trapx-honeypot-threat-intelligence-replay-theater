@@ -23,7 +23,7 @@ class ReconstructTest(unittest.TestCase):
         events = [  # deliberately inserted out of order
             event(4, "session.file_download", url="http://example.com/a.sh", shasum="abc123"),
             event(1, "session.connect", src_ip="203.0.113.5"),
-            event(5, "session.closed"),
+            event(5, "session.closed", shasum="tty-recording-hash"),
             event(3, "command.input", input="wget http://example.com/a.sh"),
             event(2, "login.success", username="pi"),
         ]
