@@ -12,8 +12,10 @@ else:
             "SELECT timestamp,event_type,raw_json FROM events WHERE session_id=? ORDER BY timestamp,id",
             (sys.argv[1],)):
         e = json.loads(raw)
-        if kind.startswith("cowrie.login"):
-            detail = f"{e.get('username')} / {e.get('password')}"
+        if kind == "cowrie.login.failed":
+            detail = f"Failed login: {e.get('username', 'unknown')}"
+        elif kind == "cowrie.login.success":
+            detail = f"Successful login: {e.get('username', 'unknown')}"
         else:
             detail = e.get("input") or e.get("url") or e.get("src_ip") or ""
         print(ts[11:23], f"{kind.removeprefix('cowrie.'):24}", repr(detail)[1:-1])

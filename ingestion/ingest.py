@@ -2,7 +2,7 @@
 import json, os, sqlite3, sys
 
 LOG = sys.argv[1] if len(sys.argv) > 1 else "data/log/cowrie.json"
-DB = "replay.db"
+DB = os.environ.get("TRAPX_DB", "replay.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions(session_id TEXT PRIMARY KEY, src_ip TEXT,
