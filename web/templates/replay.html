@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="{{ url_for('index') }}">&larr; All sessions</a></p>
+<h2>Session {{ session_id }}</h2>
+<table>
+  <tr><th>Time</th><th>Event</th><th>Detail</th></tr>
+  {% for e in events %}
+  <tr><td>{{ e.time }}</td><td>{{ e.kind }}</td><td>{{ e.detail }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

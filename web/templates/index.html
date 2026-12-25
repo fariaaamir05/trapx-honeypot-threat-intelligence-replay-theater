@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<table>
+  <tr><th>Session</th><th>Source IP</th><th>Started (UTC)</th><th>Events</th></tr>
+  {% for s in sessions %}
+  <tr>
+    <td><a href="{{ url_for('replay', session_id=s.session_id) }}">{{ s.session_id }}</a></td>
+    <td>{{ s.src_ip }}</td><td>{{ (s.started_at or '')[:19] }}</td><td>{{ s.events }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">No sessions yet. Run ingestion first.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

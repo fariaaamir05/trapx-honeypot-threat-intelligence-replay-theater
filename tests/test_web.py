@@ -1,0 +1,46 @@
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
+from app import app
+
+
+class WebTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        app.config["DB"] = os.path.join(self.folder.name, "test.db")
+        db = sqlite3.connect(app.config["DB"])
+        db.execute("CREATE TABLE sessions(session_id TEXT, src_ip TEXT, started_at TEXT)")
+        db.execute("CREATE TABLE events(id INTEGER PRIMARY KEY, session_id TEXT,"
+                   " timestamp TEXT, raw_json TEXT)")
+        db.execute("INSERT INTO sessions VALUES('s1','203.0.113.5','2026-12-25T10:00:00Z')")
+        event = {"eventid": "cowrie.command.input", "input": "<script>alert(1)</script>",
+                 "timestamp": "2026-12-25T10:00:00.000000Z"}
+        db.execute("INSERT INTO events(session_id,timestamp,raw_json) VALUES('s1',?,?)",
+                   (event["timestamp"], json.dumps(event)))
+        db.commit()
+        db.close()
+        self.client = app.test_client()
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def test_session_list(self):
+        self.assertIn(b"203.0.113.5", self.client.get("/").data)
+
+    def test_attacker_input_is_escaped(self):
+        page = self.client.get("/session/s1").data
+        self.assertIn(b"&lt;script&gt;", page)
+        self.assertNotIn(b"<script>", page)
+
+    def test_unknown_session(self):
+        self.assertEqual(self.client.get("/session/nope").status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
