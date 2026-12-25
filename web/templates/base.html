@@ -7,6 +7,17 @@
   table { border-collapse:collapse; width:100%; }
   th, td { text-align:left; padding:.4rem .8rem; border-bottom:1px solid #27304a; }
   td { font-family:monospace; white-space:pre-wrap; word-break:break-all; }
+  .controls { display:flex; gap:1rem; align-items:center; margin-bottom:1rem; }
+  #bar { flex:1; }
+  .layout { display:flex; gap:1rem; align-items:flex-start; }
+  .feed { flex:2; max-height:60vh; overflow:auto; }
+  aside { flex:1; min-width:16rem; }
+  .card { border:1px solid #27304a; border-radius:6px; padding:.6rem; margin-bottom:.6rem; }
+  .card code, .card small { display:block; word-break:break-all; margin-top:.3rem; }
+  .event.future { opacity:.15; }
+  .event.flagged { color:#ffb347; }
+  .event.now { background:#26345c; }
+  .v-malicious { color:#ff6b6b; } .v-suspicious { color:#ffb347; } .v-clean { color:#6ee7a0; }
 </style>
 <h1>TRAPX Replay Theater</h1>
 {% block content %}{% endblock %}

