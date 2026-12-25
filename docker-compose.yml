@@ -1,0 +1,11 @@
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    restart: unless-stopped
+    ports:
+      - "2222:2222"
+    volumes:
+      - ./cowrie/userdb.txt:/cowrie/cowrie-git/etc/userdb.txt:ro
+      - ./data/log:/cowrie/cowrie-git/var/log/cowrie
+      - ./data/downloads:/cowrie/cowrie-git/var/lib/cowrie/downloads
+      - ./data/tty:/cowrie/cowrie-git/var/lib/cowrie/tty
