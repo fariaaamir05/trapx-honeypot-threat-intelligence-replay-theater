@@ -13,14 +13,14 @@
     {% for key in ['indicator', 'type', 'verdict', 'sessions'] %}
     <th><a href="{{ url_for('iocs', sort=key, verdict=verdict) }}">{{ key|title }}</a></th>
     {% endfor %}
-    <th>Details</th>
+    <th>Origin</th><th>Details</th>
   </tr>
   {% for r in rows %}
-  <tr><td>{{ r.indicator }}</td><td>{{ r.type }}</td>
+  <tr><td><a href="{{ url_for('indicator', type=r.type, value=r.indicator) }}">{{ r.indicator }}</a></td><td>{{ r.type }}</td>
       <td class="v-{{ r.verdict|replace(' ', '-') }}">{{ r.verdict }}</td>
-      <td>{{ r.sessions }}</td><td>{{ r.source or '-' }} {{ r.tags or '' }}</td></tr>
+      <td>{{ r.sessions }}</td><td>{{ r.origins|join(', ') }}</td><td>{{ r.source or '-' }} {{ r.tags or '' }}</td></tr>
   {% else %}
-  <tr><td colspan="5">No indicators to show.</td></tr>
+  <tr><td colspan="6">No indicators to show.</td></tr>
   {% endfor %}
 </table>
 <p>Page {{ page }} of {{ pages }}

@@ -1,6 +1,7 @@
 """Attack Replay Theater, v2.  Run from the project folder: python3 web/app.py"""
 import csv
 import io
+import ipaddress
 import json
 import os
 import re
@@ -84,6 +85,23 @@ def replay(session_id):
                            techniques=map_session(raw))
 
 
+def origin_of(session_id, src_ip):
+    """Where a session came from, so test data is never mistaken for real attacks."""
+    if session_id.startswith("SAMPLE-"):
+        return "synthetic sample"
+    try:
+        return "live capture" if ipaddress.ip_address(src_ip).is_global else "controlled test"
+    except ValueError:
+        return "unknown"
+
+
+def sessions_with(kind, value):
+    rows = query("""SELECT s.session_id, s.src_ip, s.started_at FROM session_indicators i
+        JOIN sessions s ON s.session_id=i.session_id
+        WHERE i.type=? AND i.indicator=? ORDER BY s.started_at DESC""", (kind, value))
+    return [{**dict(row), "origin": origin_of(row["session_id"], row["src_ip"])} for row in rows]
+
+
 def load_iocs():
     """Indicators seen in sessions, with their enrichment verdicts."""
     try:
@@ -95,7 +113,18 @@ def load_iocs():
             GROUP BY s.indicator, s.type""")
     except sqlite3.OperationalError:  # reconstruction or enrichment has not run
         return []
-    return [dict(row) for row in rows]
+    return [{**dict(row), "origins": sorted({s["origin"] for s in
+             sessions_with(row["type"], row["indicator"])})} for row in rows]
+
+
+@app.route("/indicator")
+def indicator():
+    kind, value = request.args.get("type", ""), request.args.get("value", "")
+    sessions = sessions_with(kind, value)
+    if not sessions:
+        abort(404)
+    return render_template("indicator.html", kind=kind, value=value, sessions=sessions,
+                           intel=verdict_for(kind, value))
 
 
 @app.route("/iocs")

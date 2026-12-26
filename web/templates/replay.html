@@ -32,7 +32,7 @@
     {% for i in intel %}
     <div class="card" data-first="{{ i.first }}">
       <b class="v-{{ i.verdict|replace(' ', '-') }}">{{ i.verdict }}</b> {{ i.type }}
-      <code>{{ i.value }}</code>
+      <code><a href="{{ url_for('indicator', type=i.type, value=i.value) }}">{{ i.value }}</a></code>
       <small>{{ i.source }} {{ i.tags }}</small>
     </div>
     {% endfor %}

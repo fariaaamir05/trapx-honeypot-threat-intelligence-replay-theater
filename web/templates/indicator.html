@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Indicator ({{ kind }})</h2>
+<p><code>{{ value }}</code></p>
+<p>Verdict: <b class="v-{{ intel.verdict|replace(' ', '-') }}">{{ intel.verdict }}</b>
+  &nbsp; {{ intel.source }} {{ intel.tags }}</p>
+<h3>Seen in {{ sessions|length }} session(s)</h3>
+<table>
+  <tr><th>Session</th><th>Origin</th><th>Source IP</th><th>Started (UTC)</th></tr>
+  {% for s in sessions %}
+  <tr><td><a href="{{ url_for('replay', session_id=s.session_id) }}">{{ s.session_id }}</a></td>
+      <td>{{ s.origin }}</td><td>{{ s.src_ip }}</td><td>{{ (s.started_at or '')[:19] }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
