@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ingestion"))
 from reconstruct import extract_indicators  # noqa: E402
 from mitre import map_session  # noqa: E402
+from ttylog import to_cast  # noqa: E402
 
 SUSPICIOUS = re.compile(r"\bwget\b|\bcurl\b|chmod \+x|\bnc\b|base64 -d|python3? -c|"
                         r"/etc/passwd|/etc/shadow|\bcrontab\b|authorized_keys")
@@ -38,6 +39,36 @@ def query(sql, args=()):
 def close_db(_error):
     if "db" in g:
         g.db.close()
+
+
+app.config["TTY"] = str(ROOT / "data" / "tty")
+
+
+def recording_for(events):
+    """Return (path, width, height) for a session's TTY file, or None."""
+    name, width, height = None, 100, 30
+    for e in events:
+        if e.get("eventid") == "cowrie.log.closed":
+            name = str(e.get("shasum", ""))
+        elif e.get("eventid") == "cowrie.client.size":
+            width = e.get("width") if isinstance(e.get("width"), int) else width
+            height = e.get("height") if isinstance(e.get("height"), int) else height
+    # the name comes from a log file, so accept a SHA-256 and nothing else
+    if not name or not re.fullmatch(r"[0-9a-f]{64}", name):
+        return None
+    path = Path(app.config["TTY"]) / name
+    return (path, min(width, 300), min(height, 100)) if path.is_file() else None
+
+
+@app.route("/session/<session_id>/cast")
+def cast(session_id):
+    events = [json.loads(row["raw_json"]) for row in query(
+        "SELECT raw_json FROM events WHERE session_id=? ORDER BY timestamp, id", (session_id,))]
+    found = recording_for(events)
+    if not found:
+        abort(404)
+    path, width, height = found
+    return Response(to_cast(path.read_bytes(), width, height), mimetype="text/plain")
 
 
 def verdict_for(kind, value):
@@ -82,7 +113,8 @@ def replay(session_id):
     intel = [{"type": kind, "value": value, "first": first, **verdict_for(kind, value)}
              for (kind, value), first in sorted(found.items(), key=lambda item: item[1])]
     return render_template("replay.html", session_id=session_id, events=events, intel=intel,
-                           techniques=map_session(raw))
+                           techniques=map_session(raw),
+                           recording=recording_for(raw) is not None)
 
 
 def origin_of(session_id, src_ip):

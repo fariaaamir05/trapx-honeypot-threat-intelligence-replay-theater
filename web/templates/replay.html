@@ -38,6 +38,20 @@
     {% endfor %}
   </aside>
 </div>
+<h3>Terminal recording</h3>
+{% if recording %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/asciinema-player@3.8.0/dist/bundle/asciinema-player.css">
+<div id="terminal" style="max-width:60rem"></div>
+<script src="https://cdn.jsdelivr.net/npm/asciinema-player@3.8.0/dist/bundle/asciinema-player.min.js"></script>
+<script>
+if (window.AsciinemaPlayer) {
+  AsciinemaPlayer.create({{ url_for('cast', session_id=session_id)|tojson }},
+                         document.getElementById("terminal"), {idleTimeLimit: 2, preload: true});
+}
+</script>
+{% else %}
+<p>No terminal recording for this session.</p>
+{% endif %}
 <script>
 const rows = document.querySelectorAll("tr.event"), cards = document.querySelectorAll(".card");
 const bar = document.getElementById("bar"), play = document.getElementById("play");
