@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TRAPX report {{ session_id }}</title>
+<style>
+  body { font-family:sans-serif; color:#111; background:#fff; max-width:60rem; margin:2rem auto; padding:0 1rem; }
+  h1, h2 { color:#14213d; }
+  table { border-collapse:collapse; width:100%; font-size:.85rem; }
+  th, td { border:1px solid #bbb; padding:.3rem .5rem; text-align:left; vertical-align:top; word-break:break-word; }
+  th { background:#14213d; color:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .warn { border:2px solid #b45309; padding:.5rem; }
+  .flagged { font-weight:bold; }
+  @media print { a.back { display:none; } body { margin:0; } }
+</style>
+<a class="back" href="{{ url_for('replay', session_id=session_id) }}">&larr; Back to replay</a>
+<h1>TRAPX investigation report</h1>
+{% if origin == 'synthetic sample' %}<p class="warn">SAMPLE session: all data below is invented.</p>{% endif %}
+<table>
+  <tr><th>Session</th><td>{{ session_id }}</td></tr>
+  <tr><th>Origin</th><td>{{ origin }}</td></tr>
+  <tr><th>Source IP</th><td>{{ src_ip }}</td></tr>
+  <tr><th>Start / end (UTC)</th><td>{{ started }} / {{ ended }}</td></tr>
+  <tr><th>Report generated</th><td>{{ generated }}</td></tr>
+  {% for name, value in counts.items() %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}
+</table>
+<h2>MITRE ATT&amp;CK (rule-based)</h2>
+<table>
+  <tr><th>Technique</th><th>Evidence</th></tr>
+  {% for t in techniques %}
+  <tr><td>{{ t.id }} {{ t.name }}</td>
+      <td>{% for n in t.events %}{{ events[n].time }} {{ events[n].detail }}<br>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="2">No rule matched.</td></tr>{% endfor %}
+</table>
+<h2>Indicators</h2>
+<table>
+  <tr><th>Type</th><th>Indicator</th><th>Verdict</th><th>Source and details</th><th>OTX</th></tr>
+  {% for i in intel %}
+  <tr><td>{{ i.type }}</td><td>{{ i.value }}</td><td>{{ i.verdict }}</td>
+      <td>{{ i.source }} {{ i.tags }}</td><td>{{ i.otx }}</td></tr>
+  {% else %}<tr><td colspan="5">No indicators.</td></tr>{% endfor %}
+</table>
+<h2>Timeline</h2>
+<table>
+  <tr><th>Time (UTC)</th><th>Event</th><th>Detail</th></tr>
+  {% for e in events %}
+  <tr class="{{ 'flagged' if e.flagged }}"><td>{{ e.time }}</td><td>{{ e.kind }}</td><td>{{ e.detail }}</td></tr>
+  {% endfor %}
+</table>
+<h2>Notes</h2>
+<p>Login passwords are hidden. ATT&amp;CK mapping is rule-based and does not prove intent.
+A clean verdict means no detections at the time of checking, not proof of safety.
+Suspicious commands are shown in bold.</p>

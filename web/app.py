@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask, Response, abort, g, render_template, request
@@ -92,8 +93,8 @@ def index():
     return render_template("index.html", sessions=sessions)
 
 
-@app.route("/session/<session_id>")
-def replay(session_id):
+def session_data(session_id):
+    """Everything known about one session, for the replay and report pages."""
     rows = query("SELECT raw_json FROM events WHERE session_id=? ORDER BY timestamp, id",
                  (session_id,))
     if not rows:
@@ -116,9 +117,28 @@ def replay(session_id):
             found.setdefault(indicator, number)  # first event where it appears
     intel = [{"type": kind, "value": value, "first": first, **verdict_for(kind, value)}
              for (kind, value), first in sorted(found.items(), key=lambda item: item[1])]
-    return render_template("replay.html", session_id=session_id, events=events, intel=intel,
-                           techniques=map_session(raw),
-                           recording=recording_for(raw) is not None)
+    return {"session_id": session_id, "events": events, "intel": intel,
+            "techniques": map_session(raw), "recording": recording_for(raw) is not None,
+            "src_ip": next((e.get("src_ip") for e in raw if e.get("src_ip")), ""),
+            "started": raw[0]["timestamp"][:19], "ended": raw[-1]["timestamp"][:19]}
+
+
+@app.route("/session/<session_id>")
+def replay(session_id):
+    return render_template("replay.html", **session_data(session_id))
+
+
+@app.route("/session/<session_id>/report")
+def report(session_id):
+    data = session_data(session_id)
+    kinds = [e["kind"] for e in data["events"]]
+    counts = {"Events": len(kinds), "Failed logins": kinds.count("login.failed"),
+              "Successful logins": kinds.count("login.success"),
+              "Commands": kinds.count("command.input"),
+              "File downloads": kinds.count("session.file_download")}
+    return render_template("report.html", counts=counts,
+                           origin=origin_of(session_id, data["src_ip"]),
+                           generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), **data)
 
 
 def origin_of(session_id, src_ip):
