@@ -4,6 +4,7 @@
 <p><code>{{ value }}</code></p>
 <p>Verdict: <b class="v-{{ intel.verdict|replace(' ', '-') }}">{{ intel.verdict }}</b>
   &nbsp; {{ intel.source }} {{ intel.tags }}</p>
+<p>OTX: {{ intel.otx }}</p>
 <h3>Seen in {{ sessions|length }} session(s)</h3>
 <table>
   <tr><th>Session</th><th>Origin</th><th>Source IP</th><th>Started (UTC)</th></tr>

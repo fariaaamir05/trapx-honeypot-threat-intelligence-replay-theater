@@ -34,6 +34,7 @@
       <b class="v-{{ i.verdict|replace(' ', '-') }}">{{ i.verdict }}</b> {{ i.type }}
       <code><a href="{{ url_for('indicator', type=i.type, value=i.value) }}">{{ i.value }}</a></code>
       <small>{{ i.source }} {{ i.tags }}</small>
+      <small>OTX: {{ i.otx }}</small>
     </div>
     {% endfor %}
   </aside>

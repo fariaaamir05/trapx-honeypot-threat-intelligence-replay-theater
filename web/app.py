@@ -77,7 +77,11 @@ def verdict_for(kind, value):
                      "WHERE type=? AND indicator=?", (kind, value))
     except sqlite3.OperationalError:  # enrichment has not run yet
         rows = []
-    return dict(rows[0]) if rows else {"verdict": "not checked", "source": "-", "tags": ""}
+    result = dict(rows[0]) if rows else {"verdict": "not checked", "source": "-", "tags": ""}
+    otx = query("SELECT pulses, checked FROM otx WHERE type=? AND indicator=?", (kind, value))
+    result["otx"] = (f"{otx[0]['pulses']} pulse(s), checked {otx[0]['checked'][:10]}"
+                     if otx else "not checked")
+    return result
 
 
 @app.route("/")

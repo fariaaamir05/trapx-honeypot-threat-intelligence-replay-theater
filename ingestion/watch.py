@@ -27,7 +27,7 @@ def cycle(cwd, first=False, enrich=True):
     print(time.strftime("%H:%M:%S"), result.stdout.strip())
     steps = ["ingestion/reconstruct.py"]
     if enrich:
-        steps += ["enrichment/worker.py", "enrichment/geoip.py"]
+        steps += ["enrichment/worker.py", "enrichment/otx.py", "enrichment/geoip.py"]
     for script in steps:
         step = run(script, cwd)
         if step.returncode:
