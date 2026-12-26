@@ -18,6 +18,8 @@ This is a lab project: keep the honeypot and web app on your own machine.
     python3 enrichment/worker.py
     python3 web/app.py                           # http://127.0.0.1:5000
 
+Automatic mode: run `python3 ingestion/watch.py` in a second terminal.
+
 Optional demo data (invented, labelled SAMPLE): `python3 sample/load_samples.py`
 Location lookup for public IPs: `python3 enrichment/geoip.py`
 
@@ -25,4 +27,4 @@ Location lookup for public IPs: `python3 enrichment/geoip.py`
     python3 -m unittest discover -s tests -v
 
 ## Limitations
-Local lab only, manual ingestion, rule-based verdicts.
+Local lab only, polling every few seconds, rule-based verdicts.
