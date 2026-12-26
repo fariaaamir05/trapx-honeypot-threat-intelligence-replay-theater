@@ -13,6 +13,7 @@ from flask import Flask, Response, abort, g, render_template, request
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ingestion"))
 from reconstruct import extract_indicators  # noqa: E402
+from mitre import map_session  # noqa: E402
 
 SUSPICIOUS = re.compile(r"\bwget\b|\bcurl\b|chmod \+x|\bnc\b|base64 -d|python3? -c|"
                         r"/etc/passwd|/etc/shadow|\bcrontab\b|authorized_keys")
@@ -61,9 +62,10 @@ def replay(session_id):
                  (session_id,))
     if not rows:
         abort(404)
-    events, found = [], {}
+    events, found, raw = [], {}, []
     for number, row in enumerate(rows):
         e = json.loads(row["raw_json"])
+        raw.append(e)
         kind = e["eventid"].removeprefix("cowrie.")
         if kind.startswith("login"):
             detail = f"user={e.get('username')}"  # password deliberately hidden
@@ -78,7 +80,8 @@ def replay(session_id):
             found.setdefault(indicator, number)  # first event where it appears
     intel = [{"type": kind, "value": value, "first": first, **verdict_for(kind, value)}
              for (kind, value), first in sorted(found.items(), key=lambda item: item[1])]
-    return render_template("replay.html", session_id=session_id, events=events, intel=intel)
+    return render_template("replay.html", session_id=session_id, events=events, intel=intel,
+                           techniques=map_session(raw))
 
 
 def load_iocs():

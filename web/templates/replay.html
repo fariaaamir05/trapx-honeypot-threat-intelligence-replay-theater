@@ -19,6 +19,15 @@
     </table>
   </div>
   <aside>
+    <h3>MITRE ATT&amp;CK (rule-based)</h3>
+    {% for t in techniques %}
+    <div class="card" data-first="{{ t.events[0] }}">
+      <a href="https://attack.mitre.org/techniques/{{ t.id|replace('.', '/') }}/" target="_blank" rel="noopener"><b>{{ t.id }}</b></a> {{ t.name }}
+      {% for n in t.events %}<small>{{ events[n].time }} {{ events[n].kind }} {{ events[n].detail }}</small>{% endfor %}
+    </div>
+    {% else %}
+    <p>No rule matched.</p>
+    {% endfor %}
     <h3>Threat intelligence</h3>
     {% for i in intel %}
     <div class="card" data-first="{{ i.first }}">
