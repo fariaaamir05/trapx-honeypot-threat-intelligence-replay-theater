@@ -152,6 +152,9 @@ def origin_of(session_id, src_ip):
         return "unknown"
 
 
+app.add_template_global(origin_of)
+
+
 def sessions_with(kind, value):
     rows = query("""SELECT s.session_id, s.src_ip, s.started_at FROM session_indicators i
         JOIN sessions s ON s.session_id=i.session_id

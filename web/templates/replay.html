@@ -6,9 +6,13 @@
 {% if session_id.startswith('SAMPLE-') %}<p class="v-suspicious">SAMPLE session: invented data, not a real attack.</p>{% endif %}
 <div class="controls">
   <button id="play">Play</button>
+  <button id="next">Next suspicious</button>
   <label>Speed <select id="speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></label>
   <input type="range" id="bar" min="0" max="{{ events|length - 1 }}" value="0" aria-label="Timeline">
   <span id="count"></span>
+</div>
+<div class="ticks">
+  {% for e in events %}<i class="{{ 'hot' if e.flagged else ('cmd' if e.kind.startswith('command') else '') }}" title="{{ e.time }} {{ e.kind }}"></i>{% endfor %}
 </div>
 <div class="layout">
   <div class="feed">
@@ -79,6 +83,25 @@ function start() {
 play.onclick = () => timer ? stop() : start();
 speed.onchange = () => { if (timer) { stop(); start(); } };
 bar.oninput = () => { stop(); show(Number(bar.value)); };
+show(0);
+</script>
+<script>
+const ticks = document.querySelectorAll(".ticks i");
+const base = show;
+show = function (n) {
+  base(n);
+  ticks.forEach((t, i) => { t.classList.toggle("later", i > n); t.classList.toggle("here", i === n); });
+};
+ticks.forEach((t, i) => t.onclick = () => { stop(); show(i); });
+document.getElementById("next").onclick = () => {
+  stop();
+  const hot = [...rows].map((row, i) => row.classList.contains("flagged") ? i : -1).filter(i => i >= 0);
+  const target = hot.find(i => i > Number(bar.value)) ?? hot[0];
+  if (target !== undefined) show(target);
+};
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && !["BUTTON", "SELECT", "INPUT"].includes(e.target.tagName)) { e.preventDefault(); play.click(); }
+});
 show(0);
 </script>
 {% endblock %}

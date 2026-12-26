@@ -2,7 +2,7 @@
 {% block content %}
 <h2>Dashboard</h2>
 {% if samples %}<p class="v-suspicious">These figures include {{ samples }} SAMPLE sessions with invented data.</p>{% endif %}
-<p>{% for name, value in totals.items() %}<span style="margin-right:2rem"><b>{{ value }}</b> {{ name }}</span>{% endfor %}</p>
+<p class="tiles">{% for name, value in totals.items() %}<span><b>{{ value }}</b> {{ name }}</span>{% endfor %}</p>
 <h3>Source locations</h3>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div id="map" style="height:22rem;max-width:50rem"></div>
