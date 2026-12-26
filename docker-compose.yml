@@ -3,7 +3,7 @@ services:
     image: cowrie/cowrie:latest
     restart: unless-stopped
     ports:
-      - "2222:2222"
+      - "127.0.0.1:2222:2222"  # this machine only
     volumes:
       - ./cowrie/userdb.txt:/cowrie/cowrie-git/etc/userdb.txt:ro
       - ./data/log:/cowrie/cowrie-git/var/log/cowrie

@@ -60,6 +60,8 @@ def main():
     db = sqlite3.connect(os.environ.get("TRAPX_DB", "replay.db"))
     if len(sys.argv) == 3:
         todo = [(sys.argv[1], sys.argv[2])]
+    elif not db.execute("SELECT 1 FROM sqlite_master WHERE name='session_indicators'").fetchone():
+        sys.exit("no indicators yet: run ingestion, then reconstruct.py")
     else:
         todo = db.execute("SELECT DISTINCT type, indicator FROM session_indicators").fetchall()
     for kind, value in todo:
@@ -70,8 +72,14 @@ def main():
             if error.code in (401, 429):  # bad key or limit reached
                 break
             continue
-        except urllib.error.URLError as error:
-            print(f"{kind} {value!r}: network error ({error.reason})")
+        except KeyError as error:
+            print(f"{kind} {value!r}: missing {error} (check your .env file)")
+            continue
+        except ValueError as error:
+            print(f"{kind} {value!r}: invalid value or response ({error})")
+            continue
+        except OSError as error:  # no network, or a timeout
+            print(f"{kind} {value!r}: network error ({error})")
             continue
         print(f"{verdict:10} {kind:4} {value!r}\n           {source}, score={score}, "
               f"{tags}{' [cached]' if cached else ''}")

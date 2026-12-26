@@ -24,7 +24,12 @@ def query(sql, args=()):
     if "db" not in g:
         g.db = sqlite3.connect(app.config["DB"])
         g.db.row_factory = sqlite3.Row
-    return g.db.execute(sql, args).fetchall()
+    try:
+        return g.db.execute(sql, args).fetchall()
+    except sqlite3.OperationalError as error:
+        if "no such table" not in str(error):
+            raise
+        return []  # nothing ingested yet
 
 
 @app.teardown_appcontext
@@ -141,7 +146,7 @@ def dashboard():
             "FROM geo g JOIN sessions s ON s.src_ip=g.indicator GROUP BY g.indicator")]
     except sqlite3.OperationalError:  # no locations yet
         places = []
-    samples = query("SELECT COUNT(*) AS n FROM sessions WHERE session_id LIKE 'SAMPLE-%'")[0]["n"]
+    samples = len(query("SELECT 1 FROM sessions WHERE session_id LIKE 'SAMPLE-%'"))
     totals = {"Sessions": len(sessions),
               "Unique IPs": len({s["src_ip"] for s in sessions if s["src_ip"]}),
               "Malicious indicators": sum(r["verdict"] == "malicious" for r in iocs)}

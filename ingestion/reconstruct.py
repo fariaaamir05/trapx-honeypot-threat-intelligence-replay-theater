@@ -66,6 +66,8 @@ def safe(text):
 
 def main():
     db = sqlite3.connect(os.environ.get("TRAPX_DB", "replay.db"))
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='events'").fetchone():
+        sys.exit("no data yet: run ingestion first")
     ids = sys.argv[1:] or [row[0] for row in db.execute(
         "SELECT session_id FROM sessions ORDER BY started_at")]
     for session_id in ids:

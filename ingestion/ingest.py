@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS offsets(path TEXT PRIMARY KEY, inode INTEGER, pos INT
 """
 
 def main():
+    if not os.path.isfile(LOG):
+        sys.exit(f"log not found: {LOG} (is Cowrie running, and are you in the project folder?)")
     db = sqlite3.connect(DB)
     db.executescript(SCHEMA)
     st = os.stat(LOG)

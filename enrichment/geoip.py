@@ -6,6 +6,7 @@ import ipaddress
 import json
 import os
 import sqlite3
+import sys
 import time
 import urllib.request
 
@@ -20,13 +21,19 @@ def main():
     db = sqlite3.connect(os.environ.get("TRAPX_DB", "replay.db"))
     db.execute("""CREATE TABLE IF NOT EXISTS geo(indicator TEXT PRIMARY KEY, country TEXT,
         lat REAL, lon REAL, asn TEXT)""")
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='sessions'").fetchone():
+        sys.exit("no sessions yet: run ingestion first")
     ips = db.execute("""SELECT DISTINCT src_ip FROM sessions WHERE src_ip IS NOT NULL
         AND src_ip NOT IN (SELECT indicator FROM geo)""").fetchall()
     added = 0
     for (ip,) in ips:
         if not ipaddress.ip_address(ip).is_global:
             continue  # private addresses have no location
-        data = lookup(ip)
+        try:
+            data = lookup(ip)
+        except (OSError, ValueError) as error:
+            print(f"{ip}: lookup failed ({error})")
+            continue
         if data.get("status") == "success":
             with db:
                 db.execute("INSERT INTO geo VALUES(?,?,?,?,?)",

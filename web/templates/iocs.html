@@ -3,7 +3,7 @@
 <h2>Indicators of compromise</h2>
 <p>Filter:
   <a href="{{ url_for('iocs') }}">all</a>
-  {% for v in ['malicious', 'suspicious', 'clean', 'unknown', 'skipped'] %}
+  {% for v in ['malicious', 'suspicious', 'clean', 'unknown', 'skipped', 'not checked'] %}
   | <a href="{{ url_for('iocs', verdict=v) }}">{{ v }}</a>
   {% endfor %}
   &nbsp; <a href="{{ url_for('blocklist') }}">Download blocklist.csv</a>
