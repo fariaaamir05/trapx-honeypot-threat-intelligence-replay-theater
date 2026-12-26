@@ -33,6 +33,11 @@ if (window.L) {
   });
 }
 const activity = {{ activity|tojson }};
+if (window.Chart) {
+  Chart.defaults.color = "#dbe2f0";
+  Chart.defaults.borderColor = "#27304a";
+  Chart.defaults.font.size = 14;
+}
 const charts = {{ charts|tojson }};
 if (window.Chart) {
   charts.forEach(c => new Chart(document.getElementById(c.id), {
