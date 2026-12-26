@@ -5,7 +5,9 @@
   body { font-family:sans-serif; color:#111; background:#fff; max-width:60rem; margin:2rem auto; padding:0 1rem; }
   h1, h2 { color:#14213d; }
   table { border-collapse:collapse; width:100%; font-size:.85rem; }
-  th, td { border:1px solid #bbb; padding:.3rem .5rem; text-align:left; vertical-align:top; word-break:break-word; }
+  th, td { border:1px solid #bbb; padding:.3rem .5rem; text-align:left; vertical-align:top; overflow-wrap:break-word; }
+  .long { word-break:break-all; }
+  .short { white-space:nowrap; }
   th { background:#14213d; color:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .warn { border:2px solid #b45309; padding:.5rem; }
   .flagged { font-weight:bold; }
@@ -34,7 +36,7 @@
 <table>
   <tr><th>Type</th><th>Indicator</th><th>Verdict</th><th>Source and details</th><th>OTX</th></tr>
   {% for i in intel %}
-  <tr><td>{{ i.type }}</td><td>{{ i.value }}</td><td>{{ i.verdict }}</td>
+  <tr><td class="short">{{ i.type }}</td><td class="long">{{ i.value }}</td><td class="short">{{ i.verdict }}</td>
       <td>{{ i.source }} {{ i.tags }}</td><td>{{ i.otx }}</td></tr>
   {% else %}<tr><td colspan="5">No indicators.</td></tr>{% endfor %}
 </table>
