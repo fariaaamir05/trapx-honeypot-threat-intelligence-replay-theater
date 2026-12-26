@@ -2,6 +2,7 @@
 {% block content %}
 <p><a href="{{ url_for('index') }}">&larr; All sessions</a></p>
 <h2>Session {{ session_id }}</h2>
+{% if session_id.startswith('SAMPLE-') %}<p class="v-suspicious">SAMPLE session: invented data, not a real attack.</p>{% endif %}
 <div class="controls">
   <button id="play">Play</button>
   <label>Speed <select id="speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></label>

@@ -76,6 +76,18 @@ class WebTest(unittest.TestCase):
         self.assertIn(b"<b>1</b> Sessions", page)
         self.assertIn(b"2026-12-25 10:00", page)
 
+    def test_samples_show_on_map_but_not_in_blocklist(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sample"))
+        from load_samples import load
+        load(app.config["DB"].replace("test.db", "demo.db"))
+        app.config["DB"] = app.config["DB"].replace("test.db", "demo.db")
+        load(app.config["DB"])
+        page = self.client.get("/dashboard").data
+        self.assertIn(b"<b>3</b> Sessions", page)
+        self.assertIn(b"192.0.2.10", page)
+        export = self.client.get("/blocklist.csv").data
+        self.assertEqual(len(export.strip().splitlines()), 1)  # header only
+
     def test_unknown_session(self):
         self.assertEqual(self.client.get("/session/nope").status_code, 404)
 

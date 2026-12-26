@@ -110,7 +110,7 @@ def blocklist():
     writer = csv.writer(out)
     writer.writerow(["indicator", "type", "verdict", "source", "score", "checked"])
     for r in load_iocs():
-        if r["verdict"] == "malicious":
+        if r["verdict"] == "malicious" and r["source"] != "sample data":
             value = r["indicator"]
             if value.startswith(("=", "+", "-", "@")):  # stop spreadsheet formulas
                 value = "'" + value
@@ -134,13 +134,22 @@ def dashboard():
         if s["src_ip"]:
             country = countries.get(s["src_ip"], "private or unknown")
             top[country] = top.get(country, 0) + 1
+    try:
+        places = [dict(row) for row in query(
+            "SELECT g.indicator AS ip, g.country, g.lat, g.lon, "
+            "MAX(s.session_id LIKE 'SAMPLE-%') AS sample "
+            "FROM geo g JOIN sessions s ON s.src_ip=g.indicator GROUP BY g.indicator")]
+    except sqlite3.OperationalError:  # no locations yet
+        places = []
+    samples = query("SELECT COUNT(*) AS n FROM sessions WHERE session_id LIKE 'SAMPLE-%'")[0]["n"]
     totals = {"Sessions": len(sessions),
               "Unique IPs": len({s["src_ip"] for s in sessions if s["src_ip"]}),
               "Malicious indicators": sum(r["verdict"] == "malicious" for r in iocs)}
     activity = sorted(hours.items())
     ranking = sorted(top.items(), key=lambda item: -item[1])[:5]
     return render_template("dashboard.html", totals=totals,
-                           activity=activity, countries=ranking)
+                           activity=activity, countries=ranking,
+                           places=places, samples=samples)
 
 
 if __name__ == "__main__":

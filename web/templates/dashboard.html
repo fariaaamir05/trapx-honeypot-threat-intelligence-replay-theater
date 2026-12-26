@@ -1,7 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Dashboard</h2>
+{% if samples %}<p class="v-suspicious">These figures include {{ samples }} SAMPLE sessions with invented data.</p>{% endif %}
 <p>{% for name, value in totals.items() %}<span style="margin-right:2rem"><b>{{ value }}</b> {{ name }}</span>{% endfor %}</p>
+<h3>Source locations</h3>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<div id="map" style="height:22rem;max-width:50rem"></div>
 <h3>Sessions per hour (UTC)</h3>
 <div style="max-width:50rem"><canvas id="activity"></canvas></div>
 <h3>Top countries</h3>
@@ -10,7 +14,20 @@
   {% for country, number in countries %}<tr><td>{{ country }}</td><td>{{ number }}</td></tr>{% endfor %}
 </table>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
+const places = {{ places|tojson }};
+if (window.L) {
+  const map = L.map("map").setView([20, 10], 1);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+              {attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+  places.forEach(p => {
+    const label = document.createElement("span");
+    label.textContent = (p.sample ? "SAMPLE " : "") + p.ip + " (" + p.country + ")";
+    L.circleMarker([p.lat, p.lon], {radius: 8, color: p.sample ? "#ffb347" : "#ff6b6b"})
+      .bindPopup(label).addTo(map);
+  });
+}
 const activity = {{ activity|tojson }};
 if (window.Chart) {
   new Chart(document.getElementById("activity"), {
