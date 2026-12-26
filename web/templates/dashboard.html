@@ -8,6 +8,10 @@
 <div id="map" style="height:22rem;max-width:50rem"></div>
 <h3>Sessions per hour (UTC)</h3>
 <div style="max-width:50rem"><canvas id="activity"></canvas></div>
+{% for c in charts %}
+<h3>{{ c.title }}</h3>
+<div style="max-width:50rem"><canvas id="{{ c.id }}"></canvas></div>
+{% endfor %}
 <h3>Top countries</h3>
 <table>
   <tr><th>Country</th><th>Sessions</th></tr>
@@ -29,6 +33,16 @@ if (window.L) {
   });
 }
 const activity = {{ activity|tojson }};
+const charts = {{ charts|tojson }};
+if (window.Chart) {
+  charts.forEach(c => new Chart(document.getElementById(c.id), {
+    type: "bar",
+    data: {labels: c.data.map(d => d[0]),
+           datasets: [{label: "Count", data: c.data.map(d => d[1]), backgroundColor: "#5cc8ff"}]},
+    options: {indexAxis: "y", plugins: {legend: {display: false}},
+              scales: {x: {beginAtZero: true, ticks: {precision: 0}}}}
+  }));
+}
 if (window.Chart) {
   new Chart(document.getElementById("activity"), {
     type: "bar",

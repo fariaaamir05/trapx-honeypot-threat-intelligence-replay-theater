@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -212,6 +213,21 @@ def blocklist():
                     headers={"Content-Disposition": "attachment; filename=blocklist.csv"})
 
 
+def event_stats():
+    """Counts for the dashboard charts: logins, top usernames, top event types."""
+    users, types = Counter(), Counter()
+    for row in query("SELECT raw_json FROM events"):
+        e = json.loads(row["raw_json"])
+        kind = str(e.get("eventid", "")).removeprefix("cowrie.")
+        types[kind] += 1
+        if kind.startswith("login."):
+            users[str(e.get("username", ""))[:40]] += 1
+    logins = [("Failed", types["login.failed"]), ("Successful", types["login.success"])]
+    return [{"id": "logins", "title": "Failed and successful logins", "data": logins},
+            {"id": "users", "title": "Top usernames tried", "data": users.most_common(5)},
+            {"id": "types", "title": "Top event types", "data": types.most_common(8)}]
+
+
 @app.route("/dashboard")
 def dashboard():
     sessions = query("SELECT src_ip, started_at FROM sessions")
@@ -242,7 +258,8 @@ def dashboard():
     ranking = sorted(top.items(), key=lambda item: -item[1])[:5]
     return render_template("dashboard.html", totals=totals,
                            activity=activity, countries=ranking,
-                           places=places, samples=samples)
+                           places=places, samples=samples,
+                           charts=event_stats())
 
 
 if __name__ == "__main__":
