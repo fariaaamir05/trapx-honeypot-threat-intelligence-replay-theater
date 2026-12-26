@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Indicators of compromise</h2>
+<p>Filter:
+  <a href="{{ url_for('iocs') }}">all</a>
+  {% for v in ['malicious', 'suspicious', 'clean', 'unknown', 'skipped'] %}
+  | <a href="{{ url_for('iocs', verdict=v) }}">{{ v }}</a>
+  {% endfor %}
+  &nbsp; <a href="{{ url_for('blocklist') }}">Download blocklist.csv</a>
+</p>
+<table>
+  <tr>
+    {% for key in ['indicator', 'type', 'verdict', 'sessions'] %}
+    <th><a href="{{ url_for('iocs', sort=key, verdict=verdict) }}">{{ key|title }}</a></th>
+    {% endfor %}
+    <th>Details</th>
+  </tr>
+  {% for r in rows %}
+  <tr><td>{{ r.indicator }}</td><td>{{ r.type }}</td>
+      <td class="v-{{ r.verdict|replace(' ', '-') }}">{{ r.verdict }}</td>
+      <td>{{ r.sessions }}</td><td>{{ r.source or '-' }} {{ r.tags or '' }}</td></tr>
+  {% else %}
+  <tr><td colspan="5">No indicators to show.</td></tr>
+  {% endfor %}
+</table>
+<p>Page {{ page }} of {{ pages }}
+  {% if page > 1 %}<a href="{{ url_for('iocs', page=page-1, sort=sort, verdict=verdict) }}">Previous</a>{% endif %}
+  {% if page < pages %}<a href="{{ url_for('iocs', page=page+1, sort=sort, verdict=verdict) }}">Next</a>{% endif %}
+</p>
+{% endblock %}

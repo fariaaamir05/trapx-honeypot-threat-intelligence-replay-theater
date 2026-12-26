@@ -1,4 +1,6 @@
 """Attack Replay Theater, v2.  Run from the project folder: python3 web/app.py"""
+import csv
+import io
 import json
 import os
 import re
@@ -6,7 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from flask import Flask, abort, g, render_template
+from flask import Flask, Response, abort, g, render_template, request
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ingestion"))
@@ -72,6 +74,49 @@ def replay(session_id):
     intel = [{"type": kind, "value": value, "first": first, **verdict_for(kind, value)}
              for (kind, value), first in sorted(found.items(), key=lambda item: item[1])]
     return render_template("replay.html", session_id=session_id, events=events, intel=intel)
+
+
+def load_iocs():
+    """Indicators seen in sessions, with their enrichment verdicts."""
+    try:
+        rows = query("""SELECT s.indicator, s.type, COUNT(DISTINCT s.session_id) AS sessions,
+              COALESCE(i.verdict, 'not checked') AS verdict, i.source, i.score, i.tags,
+              i.last_seen AS checked
+            FROM session_indicators s
+            LEFT JOIN indicators i ON i.indicator=s.indicator AND i.type=s.type
+            GROUP BY s.indicator, s.type""")
+    except sqlite3.OperationalError:  # reconstruction or enrichment has not run
+        return []
+    return [dict(row) for row in rows]
+
+
+@app.route("/iocs")
+def iocs():
+    verdict = request.args.get("verdict", "")
+    sort = request.args.get("sort", "verdict")
+    if sort not in ("indicator", "type", "verdict", "sessions"):
+        sort = "verdict"
+    rows = [r for r in load_iocs() if not verdict or r["verdict"] == verdict]
+    rows.sort(key=lambda r: r[sort], reverse=sort == "sessions")
+    pages = max(1, (len(rows) + 24) // 25)
+    page = min(max(request.args.get("page", 1, type=int), 1), pages)
+    return render_template("iocs.html", rows=rows[(page - 1) * 25:page * 25],
+                           verdict=verdict, sort=sort, page=page, pages=pages)
+
+
+@app.route("/blocklist.csv")
+def blocklist():
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["indicator", "type", "verdict", "source", "score", "checked"])
+    for r in load_iocs():
+        if r["verdict"] == "malicious":
+            value = r["indicator"]
+            if value.startswith(("=", "+", "-", "@")):  # stop spreadsheet formulas
+                value = "'" + value
+            writer.writerow([value, r["type"], r["verdict"], r["source"], r["score"], r["checked"]])
+    return Response(out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=blocklist.csv"})
 
 
 if __name__ == "__main__":

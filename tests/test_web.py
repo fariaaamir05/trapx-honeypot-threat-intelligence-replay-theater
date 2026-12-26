@@ -54,6 +54,23 @@ class WebTest(unittest.TestCase):
         self.assertIn(b'class="event flagged"', page)
         self.assertIn(b"detections=0/91", page)
 
+    def test_ioc_table_and_csv_export_only_malicious(self):
+        db = sqlite3.connect(app.config["DB"])
+        db.execute("CREATE TABLE session_indicators(session_id TEXT, type TEXT, indicator TEXT)")
+        db.execute("CREATE TABLE indicators(indicator TEXT, type TEXT, source TEXT,"
+                   " score INTEGER, tags TEXT, verdict TEXT, last_seen TEXT)")
+        for value, verdict in (("bad-hash", "malicious"), ("good-hash", "clean")):
+            db.execute("INSERT INTO session_indicators VALUES('s1','hash',?)", (value,))
+            db.execute("INSERT INTO indicators VALUES(?,'hash','virustotal',0,'',?,'now')",
+                       (value, verdict))
+        db.commit()
+        db.close()
+        self.assertIn(b"good-hash", self.client.get("/iocs").data)
+        self.assertNotIn(b"good-hash", self.client.get("/iocs?verdict=malicious").data)
+        export = self.client.get("/blocklist.csv").data
+        self.assertIn(b"bad-hash", export)
+        self.assertNotIn(b"good-hash", export)
+
     def test_unknown_session(self):
         self.assertEqual(self.client.get("/session/nope").status_code, 404)
 
