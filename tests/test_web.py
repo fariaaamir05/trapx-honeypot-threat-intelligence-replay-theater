@@ -71,6 +71,11 @@ class WebTest(unittest.TestCase):
         self.assertIn(b"bad-hash", export)
         self.assertNotIn(b"good-hash", export)
 
+    def test_dashboard_counts_sessions(self):
+        page = self.client.get("/dashboard").data
+        self.assertIn(b"<b>1</b> Sessions", page)
+        self.assertIn(b"2026-12-25 10:00", page)
+
     def test_unknown_session(self):
         self.assertEqual(self.client.get("/session/nope").status_code, 404)
 

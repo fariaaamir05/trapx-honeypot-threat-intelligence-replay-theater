@@ -119,5 +119,29 @@ def blocklist():
                     headers={"Content-Disposition": "attachment; filename=blocklist.csv"})
 
 
+@app.route("/dashboard")
+def dashboard():
+    sessions = query("SELECT src_ip, started_at FROM sessions")
+    iocs = load_iocs()
+    countries = {r["indicator"]: r["tags"].split(";")[0].removeprefix("country=")
+                 for r in iocs
+                 if r["type"] == "ip" and (r["tags"] or "").startswith("country=")}
+    hours, top = {}, {}
+    for s in sessions:
+        if s["started_at"]:
+            hour = s["started_at"][:13].replace("T", " ") + ":00"
+            hours[hour] = hours.get(hour, 0) + 1
+        if s["src_ip"]:
+            country = countries.get(s["src_ip"], "private or unknown")
+            top[country] = top.get(country, 0) + 1
+    totals = {"Sessions": len(sessions),
+              "Unique IPs": len({s["src_ip"] for s in sessions if s["src_ip"]}),
+              "Malicious indicators": sum(r["verdict"] == "malicious" for r in iocs)}
+    activity = sorted(hours.items())
+    ranking = sorted(top.items(), key=lambda item: -item[1])[:5]
+    return render_template("dashboard.html", totals=totals,
+                           activity=activity, countries=ranking)
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)  # local only, debug off
