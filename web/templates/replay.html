@@ -39,11 +39,12 @@
       <button role="tab" aria-selected="false" aria-controls="details">Details</button>
     </div>
     <div class="pane" id="mitre" role="tabpanel">
-    <p class="note">Rule-based mapping</p>
+    <p class="note">Rule-based mapping. Click a technique or its evidence to jump to the event.</p>
+    <p id="empty" hidden>No technique yet. Press Play or Next.</p>
     {% for t in techniques %}
     <div class="card technique" data-first="{{ t.events[0] }}">
       <a href="https://attack.mitre.org/techniques/{{ t.id|replace('.', '/') }}/" target="_blank" rel="noopener"><b>{{ t.id }}</b></a> {{ t.name }}
-      {% for n in t.events %}<small data-event="{{ n }}">{{ events[n].time }} {{ events[n].kind }} {{ events[n].detail }}</small>{% endfor %}
+      {% for n in t.events %}<small data-event="{{ n }}" tabindex="0" role="button">{{ events[n].time }} {{ events[n].kind }} {{ events[n].detail }}</small>{% endfor %}
     </div>
     {% else %}
     <p>No rule matched.</p>
@@ -107,6 +108,8 @@ function show(n) {
     if (current) match ??= card;
   });
   describe(n);
+  const mapped = [...document.querySelectorAll(".technique")];
+  document.getElementById("empty").hidden = !mapped.length || mapped.some(card => !card.hidden);
   document.getElementById("prev").disabled = n === 0;
   document.getElementById("step").disabled = n === rows.length - 1;
   reveal(feed, rows[n], feed.querySelector("th").offsetHeight);
@@ -164,6 +167,15 @@ rows.forEach((row, i) => {
   row.onclick = () => { stop(); show(i); document.querySelector('[aria-controls="details"]').click(); };
   row.onkeydown = e => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); row.click(); }
+  };
+});
+document.querySelectorAll(".technique").forEach(card => {
+  card.onclick = e => {
+    if (e.target.closest("a")) return;  // the ID still opens attack.mitre.org
+    jump(Number((e.target.closest("small[data-event]") ?? card.querySelector("small[data-event]")).dataset.event));
+  };
+  card.onkeydown = e => {
+    if (e.target.matches("small") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
   };
 });
 ticks.forEach((t, i) => t.onclick = () => { stop(); show(i); });
