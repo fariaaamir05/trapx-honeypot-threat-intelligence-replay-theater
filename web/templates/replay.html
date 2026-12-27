@@ -26,7 +26,7 @@
     <table>
       <tr><th>Time</th><th>Event</th><th>Detail</th></tr>
       {% for e in events %}
-      <tr class="event {{ 'flagged' if e.flagged }}"><td>{{ e.time }}</td><td>{{ e.kind }}</td><td>{{ e.detail }}</td></tr>
+      <tr class="event {{ 'flagged' if e.flagged }}" tabindex="0" data-stamp="{{ e.stamp }}" data-kind="{{ e.kind }}" data-evidence="{{ e.detail }}"><td>{{ e.time }}</td><td>{{ e.kind }}</td><td>{{ e.detail }}</td></tr>
       {% endfor %}
     </table>
   </div>
@@ -34,6 +34,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" aria-controls="mitre">MITRE ATT&amp;CK <small>{{ techniques|length }}</small></button>
       <button role="tab" aria-selected="false" aria-controls="intel">Threat intel <small>{{ intel|length }}</small></button>
+      <button role="tab" aria-selected="false" aria-controls="details">Details</button>
     </div>
     <div class="pane" id="mitre" role="tabpanel">
     <p class="note">Rule-based mapping</p>
@@ -57,6 +58,15 @@
     {% else %}
     <p>No indicators found.</p>
     {% endfor %}
+    </div>
+    <div class="pane" id="details" role="tabpanel" hidden>
+      <dl>
+        <dt>Timestamp</dt><dd id="d-stamp"></dd>
+        <dt>Event type</dt><dd id="d-kind"></dd>
+        <dt>Severity</dt><dd id="d-severity"></dd>
+        <dt>Evidence</dt><dd id="d-evidence"></dd>
+        <dt>MITRE technique</dt><dd id="d-mitre"></dd>
+      </dl>
     </div>
   </aside>
 </div>
@@ -94,8 +104,22 @@ function show(n) {
     card.classList.toggle("current", current);
     if (current) match ??= card;
   });
+  describe(n);
   reveal(feed, rows[n], feed.querySelector("th").offsetHeight);
   if (match) reveal(match.parentElement, match);
+}
+// textContent only: the evidence is attacker input.
+function describe(n) {
+  const row = rows[n], set = (id, text) => document.getElementById(id).textContent = text;
+  set("d-stamp", row.dataset.stamp);
+  set("d-kind", row.dataset.kind);
+  set("d-evidence", row.dataset.evidence || "No command, address or user recorded for this event.");
+  const hot = row.classList.contains("flagged"), severity = document.getElementById("d-severity");
+  severity.textContent = hot ? "Suspicious" : "Normal";
+  severity.className = hot ? "v-suspicious" : "v-clean";
+  const names = [...cards].filter(card => card.querySelector(`small[data-event="${n}"]`))
+    .map(card => card.querySelector("a").textContent + " " + card.querySelector("a").nextSibling.textContent.trim());
+  set("d-mitre", names.join("\n") || "No rule matched this event.");
 }
 // Scroll only inside the panel, so playback never moves the whole page.
 function reveal(panel, item, header = 0) {
@@ -132,6 +156,12 @@ show = function (n) {
   base(n);
   ticks.forEach((t, i) => { t.classList.toggle("later", i > n); t.classList.toggle("here", i === n); });
 };
+rows.forEach((row, i) => {
+  row.onclick = () => { stop(); show(i); document.querySelector('[aria-controls="details"]').click(); };
+  row.onkeydown = e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); row.click(); }
+  };
+});
 ticks.forEach((t, i) => t.onclick = () => { stop(); show(i); });
 document.getElementById("next").onclick = () => {
   stop();

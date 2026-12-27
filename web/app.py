@@ -112,7 +112,7 @@ def session_data(session_id):
             if kind == "session.connect":
                 detail = e.get("src_ip", "")
         flagged = kind.startswith("command") and bool(SUSPICIOUS.search(str(detail)))
-        events.append({"time": e["timestamp"][11:23], "kind": kind, "detail": detail,
+        events.append({"time": e["timestamp"][11:23], "stamp": e["timestamp"], "kind": kind, "detail": detail,
                        "flagged": flagged})
         for indicator in extract_indicators([e]):
             found.setdefault(indicator, number)  # first event where it appears
