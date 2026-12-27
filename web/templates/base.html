@@ -53,9 +53,26 @@
   @media (max-width:800px) { header { position:static; width:auto; flex-direction:row; flex-wrap:wrap; } main { margin:0; } }
   .group { color:var(--dim); font-size:.7rem; text-transform:uppercase; letter-spacing:.12em; margin:.7rem .7rem 0; }
   header { overflow-y:auto; }
+  /* security accents */
+  header { background:#2f251a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49'%3E%3Cpath d='M14 0v8L0 16v17l14 8v8M14 8l14 8v17l-14 8' fill='none' stroke='%23d99a17' stroke-opacity='.14'/%3E%3C/svg%3E"); }
+  header b { display:flex; align-items:center; gap:.5rem; font-family:var(--mono); }
+  header .group::before { content:"// "; color:var(--honey); }
+  header a { font-family:var(--mono); font-size:.85rem; }
+  h2 { font-family:var(--mono); border-bottom:1px solid var(--line); padding-bottom:.5rem; }
+  h2::before { content:"> "; color:var(--honey); }
+  th { font-family:var(--mono); border-bottom:2px solid var(--honey); }
+  .tiles span { border-top:3px solid var(--honey); font-family:var(--mono); font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; }
+  .card { border-left:3px solid var(--honey); }
+  .feed { background:#1f1811; border:1px solid #4a3b2a; border-top:8px solid #4a3b2a; border-radius:8px; }
+  .feed table { background:transparent; color:#eadfc6; }
+  .feed th { position:sticky; top:0; background:#1f1811; color:#f0b93a; }
+  .feed td { border-color:#3a2e20; }
+  .feed tbody tr:hover { background:#33281a; }
+  .feed .event.flagged { color:#ff9d66; }
+  .feed .event.now { background:#4a3813; box-shadow:inset 3px 0 #f0b93a; }
 </style>
 {% set path = request.path %}
-<header><b>TRAPX</b>
+<header><b><svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1 22 5v8c0 6-4 10-10 12C6 23 2 19 2 13V5z"/><path d="m7 10 4 3-4 3M13 17h4"/></svg>TRAPX</b>
   {% for group, links in [
     ('Monitor', [('/dashboard', 'Dashboard'), ('/live', 'Live Activity')]),
     ('Investigate', [('/', 'Session Explorer'), ('/replay', 'Replay Theater')]),
