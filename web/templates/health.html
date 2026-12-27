@@ -2,9 +2,11 @@
 {% block head %}<meta http-equiv="refresh" content="10">{% endblock %}
 {% block content %}
 <h2>Honeypot Health</h2>
-<table>
-  {% for name, value in checks %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}
-</table>
-<p>An old log time can simply mean nobody has connected. To confirm Cowrie is running, use
-<code>sudo docker compose ps</code>.</p>
+<p class="tiles">
+  {% for name, value in checks %}
+  <span class="{{ 'bad' if value == 'not found' }}"><b style="font-size:1.1rem">{{ value }}</b> {{ name }}</span>
+  {% endfor %}
+</p>
+<p>These values come from the log file and database. An old time can simply mean nobody has connected.
+To confirm Cowrie is running, use <code>sudo docker compose ps</code>.</p>
 {% endblock %}

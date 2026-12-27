@@ -1,12 +1,24 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>MITRE ATT&amp;CK (rule-based)</h2>
-<p>SAMPLE sessions are invented data.</p>
+<h2>MITRE ATT&amp;CK</h2>
+<p class="tiles">
+  <span><b>{{ techniques|length }}</b> Techniques seen</span>
+  <span class="bad"><b>{{ techniques|selectattr('critical')|list|length }}</b> Critical techniques</span>
+  <span><b>{{ techniques|sum(attribute='events') }}</b> Evidence events</span>
+</p>
+<p>Rule-based mapping: it shows what activity matched, not proof of intent. Sample sessions are invented data and are listed separately.</p>
 <table>
-  <tr><th>Technique</th><th>Name</th><th>Sessions</th></tr>
-  {% for id, t in techniques %}
-  <tr><td>{{ id }}</td><td>{{ t.name }}</td>
-      <td>{% for s in t.sessions %}<a href="{{ url_for('replay', session_id=s) }}">{{ s }}</a> {% endfor %}</td></tr>
-  {% else %}<tr><td colspan="3">No techniques matched yet.</td></tr>{% endfor %}
+  <tr><th>Technique</th><th>Name</th><th>Severity</th><th>Events</th><th>Captured sessions</th><th>Sample sessions</th></tr>
+  {% for t in techniques %}
+  <tr class="{{ 'danger' if t.critical }}">
+    <td><a href="https://attack.mitre.org/techniques/{{ t.id|replace('.', '/') }}/" target="_blank" rel="noopener">{{ t.id }}</a></td>
+    <td>{{ t.name }}</td>
+    <td>{% if t.critical %}<span class="v-malicious">Critical</span>{% else %}<span class="v-unknown">Observed</span>{% endif %}</td>
+    <td>{{ t.events }}</td>
+    {% for group in (t.captured, t.samples) %}
+    <td>{% for s in group %}<a href="{{ url_for('replay', session_id=s) }}">{{ s }}</a> {% else %}-{% endfor %}</td>
+    {% endfor %}
+  </tr>
+  {% else %}<tr><td colspan="6">No techniques matched yet.</td></tr>{% endfor %}
 </table>
 {% endblock %}

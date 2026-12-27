@@ -88,8 +88,8 @@ def verdict_for(kind, value):
     return result
 
 
-@app.route("/")
-def index():
+def session_rows():
+    """One summary per session: counts, severity and origin."""
     sessions = query("""SELECT s.session_id, s.src_ip, s.started_at, COUNT(e.id) AS events
         FROM sessions s JOIN events e USING(session_id)
         GROUP BY s.session_id ORDER BY s.started_at DESC""")
@@ -104,7 +104,12 @@ def index():
                      "severity": ("Normal", "Suspicious", "Critical")[level],
                      "first": (critical or suspicious or [0])[0],  # where Replay opens
                      "origin": origin_of(s["session_id"], s["src_ip"])})
-    return render_template("index.html", sessions=rows)
+    return rows
+
+
+@app.route("/")
+def index():
+    return render_template("index.html", sessions=session_rows())
 
 
 def session_data(session_id):
@@ -350,7 +355,14 @@ def live():
         kind = e["eventid"].removeprefix("cowrie.")
         detail = (f"user={e.get('username')}" if kind.startswith("login")  # no passwords
                   else e.get("input") or e.get("url") or "")
-        rows.append([e["timestamp"][:19].replace("T", " "), row["session_id"], kind, detail])
+        level = 0
+        if kind == "command.input":
+            if any(t["id"] in CRITICAL for t in map_session([e])):
+                level = 2
+            elif SUSPICIOUS.search(str(detail)):
+                level = 1
+        rows.append({"time": e["timestamp"][:19].replace("T", " "), "sid": row["session_id"],
+                     "kind": kind, "detail": detail, "level": level})
     return render_template("live.html", rows=rows)
 
 
@@ -359,14 +371,18 @@ def mitre_overview():
     found = {}
     for session_id, events in events_by_session().items():
         for t in map_session(events):
-            entry = found.setdefault(t["id"], {"name": t["name"], "sessions": []})
-            entry["sessions"].append(session_id)
-    return render_template("mitre.html", techniques=sorted(found.items()))
+            entry = found.setdefault(t["id"], {"id": t["id"], "name": t["name"], "events": 0,
+                                               "critical": t["id"] in CRITICAL,
+                                               "captured": [], "samples": []})
+            entry["events"] += len(t["events"])
+            entry["samples" if session_id.startswith("SAMPLE-") else "captured"].append(session_id)
+    techniques = sorted(found.values(), key=lambda t: (not t["critical"], -t["events"], t["id"]))
+    return render_template("mitre.html", techniques=techniques)
 
 
 @app.route("/reports")
 def reports():
-    return render_template("reports.html", sessions=session_choices())
+    return render_template("reports.html", sessions=session_rows())
 
 
 @app.route("/health")

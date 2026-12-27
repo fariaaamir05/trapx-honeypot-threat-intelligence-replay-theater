@@ -1,12 +1,32 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Reports</h2>
-<p>Open a report, then press Ctrl+P to save it as PDF. <a href="{{ url_for('blocklist') }}">Download blocklist.csv</a></p>
+<p class="tiles">
+  <span><b>{{ sessions|length }}</b> Reports available</span>
+  <span class="bad"><b>{{ sessions|selectattr('level', 'equalto', 2)|list|length }}</b> Critical sessions</span>
+  <span class="warn"><b>{{ sessions|selectattr('level', 'equalto', 1)|list|length }}</b> Suspicious sessions</span>
+</p>
+<p class="controls">
+  <input type="search" id="find" placeholder="Filter by session, severity or origin" aria-label="Filter">
+  <a href="{{ url_for('blocklist') }}">Download blocklist.csv</a>
+  <span>To save a report as PDF, open it and press Ctrl+P.</span>
+</p>
 <table>
-  <tr><th>Session</th><th>Started (UTC)</th><th>Report</th></tr>
+  <thead><tr><th>Session</th><th>Started (UTC)</th><th>Commands</th><th>Severity</th><th>Origin</th><th>Report</th></tr></thead>
+  <tbody>
   {% for s in sessions %}
-  <tr><td>{{ s.session_id }}</td><td>{{ (s.started_at or '')[:19] }}</td>
-      <td><a href="{{ url_for('report', session_id=s.session_id) }}">Open report</a></td></tr>
-  {% else %}<tr><td colspan="3">No sessions yet.</td></tr>{% endfor %}
+  <tr class="{{ 'danger' if s.level == 2 }}">
+    <td>{{ s.session_id }}</td><td>{{ (s.started_at or '')[:19]|replace('T', ' ') }}</td><td>{{ s.commands }}</td>
+    <td><span class="{{ ('v-clean', 'v-suspicious', 'v-malicious')[s.level] }}">{{ s.severity }}</span></td>
+    <td><span class="badge">{{ s.origin }}</span></td>
+    <td><a href="{{ url_for('report', session_id=s.session_id) }}">Open report</a></td>
+  </tr>
+  {% else %}<tr><td colspan="6">No sessions yet.</td></tr>{% endfor %}
+  </tbody>
 </table>
+<script>
+const find = document.getElementById("find");
+find.oninput = () => document.querySelectorAll("tbody tr").forEach(row =>
+  row.hidden = !row.textContent.toLowerCase().includes(find.value.toLowerCase()));
+</script>
 {% endblock %}

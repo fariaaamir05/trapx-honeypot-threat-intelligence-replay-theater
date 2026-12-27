@@ -2,11 +2,21 @@
 {% block head %}<meta http-equiv="refresh" content="5">{% endblock %}
 {% block content %}
 <h2>Live Activity</h2>
-<p>Newest 30 honeypot events, refreshed every 5 seconds. Run the watcher to feed this page.</p>
+<p class="tiles">
+  <span><b>{{ rows|length }}</b> Latest events</span>
+  <span><b>{{ rows|map(attribute='sid')|unique|list|length }}</b> Sessions in view</span>
+  <span class="bad"><b>{{ rows|selectattr('level', 'equalto', 2)|list|length }}</b> Critical commands</span>
+  <span class="warn"><b>{{ rows|selectattr('level', 'equalto', 1)|list|length }}</b> Suspicious commands</span>
+</p>
+<p>Newest 30 captured events, refreshed every 5 seconds. Run the watcher to feed this page.</p>
 <table>
-  <tr><th>Time (UTC)</th><th>Session</th><th>Event</th><th>Detail</th></tr>
-  {% for time, sid, kind, detail in rows %}
-  <tr><td>{{ time }}</td><td><a href="{{ url_for('replay', session_id=sid) }}">{{ sid }}</a></td><td>{{ kind }}</td><td>{{ detail }}</td></tr>
-  {% else %}<tr><td colspan="4">No activity yet.</td></tr>{% endfor %}
+  <tr><th>Time (UTC)</th><th>Session</th><th>Event</th><th>Detail</th><th>Severity</th></tr>
+  {% for r in rows %}
+  <tr class="{{ 'danger' if r.level == 2 }}">
+    <td>{{ r.time }}</td><td><a href="{{ url_for('replay', session_id=r.sid) }}">{{ r.sid }}</a></td>
+    <td>{{ r.kind }}</td><td>{{ r.detail }}</td>
+    <td>{% if r.level %}<span class="{{ 'v-malicious' if r.level == 2 else 'v-suspicious' }}">{{ 'Critical' if r.level == 2 else 'Suspicious' }}</span>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="5">No activity yet.</td></tr>{% endfor %}
 </table>
 {% endblock %}
