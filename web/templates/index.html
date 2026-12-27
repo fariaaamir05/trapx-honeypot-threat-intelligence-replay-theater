@@ -2,27 +2,54 @@
 {% block head %}<meta http-equiv="refresh" content="10">{% endblock %}
 {% block content %}
 <h2>Sessions</h2>
-<input type="search" id="find" placeholder="Filter by session, IP or origin">
+<p class="tiles">
+  <span><b>{{ sessions|length }}</b> Total sessions</span>
+  <span class="bad"><b>{{ sessions|selectattr('level', 'equalto', 2)|list|length }}</b> Critical sessions</span>
+  <span class="warn"><b>{{ sessions|selectattr('level', 'equalto', 1)|list|length }}</b> Suspicious sessions</span>
+  <span><b>{{ sessions|selectattr('origin', 'equalto', 'synthetic sample')|list|length }}</b> Synthetic samples</span>
+</p>
+<div class="controls">
+  <input type="search" id="find" placeholder="Search session or IP" aria-label="Search">
+  <select id="severity" aria-label="Severity"><option value="">All severities</option><option>Critical</option><option>Suspicious</option><option>Normal</option></select>
+  <select id="origin" aria-label="Origin"><option value="">All origins</option>{% for o in sessions|map(attribute='origin')|unique|sort %}<option>{{ o }}</option>{% endfor %}</select>
+  <select id="sort" aria-label="Sort"><option value="started">Newest first</option><option value="level">Highest severity</option><option value="commands">Most commands</option></select>
+  <span id="shown"></span>
+</div>
 <table>
-  <tr><th>Session</th><th>Source IP</th><th>Started (UTC)</th><th>Events</th><th>Origin</th></tr>
+  <thead><tr><th>Session</th><th>Source IP</th><th>Started (UTC)</th><th>Events</th><th>Commands</th><th>Severity</th><th>Origin</th><th>Action</th></tr></thead>
+  <tbody>
   {% for s in sessions %}
-  <tr>
+  <tr data-started="{{ s.started_at or '' }}" data-level="{{ s.level }}" data-commands="{{ s.commands }}" data-severity="{{ s.severity }}" data-origin="{{ s.origin }}" data-text="{{ (s.session_id ~ ' ' ~ (s.src_ip or ''))|lower }}">
     <td><a href="{{ url_for('replay', session_id=s.session_id) }}">{{ s.session_id }}</a></td>
-    <td>{{ s.src_ip }}</td><td>{{ (s.started_at or '')[:19] }}</td><td>{{ s.events }}</td><td><span class="badge">{{ origin_of(s.session_id, s.src_ip) }}</span></td>
+    <td>{{ s.src_ip }}</td><td>{{ (s.started_at or '')[:19]|replace('T', ' ') }}</td><td>{{ s.events }}</td><td>{{ s.commands }}</td>
+    <td><span class="{{ ('v-clean', 'v-suspicious', 'v-malicious')[s.level] }}">{{ s.severity }}</span></td>
+    <td><span class="badge{{ ' v-unknown' if s.origin == 'synthetic sample' }}">{{ s.origin }}</span></td>
+    <td><a href="{{ url_for('replay', session_id=s.session_id) }}#e{{ s.first }}">Replay</a></td>
   </tr>
   {% else %}
-  <tr><td colspan="5">No sessions yet. Run ingestion first.</td></tr>
+  <tr><td colspan="8">No sessions yet. Run ingestion first.</td></tr>
   {% endfor %}
+  </tbody>
 </table>
 <script>
-const find = document.getElementById("find");
-function filter() {
-  const q = find.value.toLowerCase();
-  document.querySelectorAll("tr").forEach((row, n) => row.hidden = n > 0 && !row.textContent.toLowerCase().includes(q));
-  try { sessionStorage.setItem("find", find.value); } catch (e) {}
+const body = document.querySelector("tbody"), rows = [...body.querySelectorAll("tr[data-level]")];
+const [find, severity, origin, sort] = ["find", "severity", "origin", "sort"].map(id => document.getElementById(id));
+function update() {
+  const q = find.value.toLowerCase(), key = sort.value;
+  const value = row => key === "started" ? row.dataset.started : Number(row.dataset[key]);
+  [...rows].sort((a, b) => value(b) > value(a) ? 1 : value(b) < value(a) ? -1 : b.dataset.started.localeCompare(a.dataset.started))
+    .forEach(row => body.appendChild(row));
+  rows.forEach(row => row.hidden = !row.dataset.text.includes(q)
+    || (severity.value && row.dataset.severity !== severity.value)
+    || (origin.value && row.dataset.origin !== origin.value));
+  document.getElementById("shown").textContent = rows.filter(r => !r.hidden).length + " of " + rows.length + " shown";
 }
-try { find.value = sessionStorage.getItem("find") || ""; } catch (e) {}
-find.oninput = filter;
-filter();
+// Remembered across the automatic refresh.
+[find, severity, origin, sort].forEach(control => {
+  try { control.value = sessionStorage.getItem(control.id) ?? control.value; } catch (e) {}
+  if (control.selectedIndex === -1) control.selectedIndex = 0;
+  control.oninput = () => { try { sessionStorage.setItem(control.id, control.value); } catch (e) {} update(); };
+});
+update();
 </script>
 {% endblock %}

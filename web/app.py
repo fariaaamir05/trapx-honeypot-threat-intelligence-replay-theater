@@ -93,7 +93,18 @@ def index():
     sessions = query("""SELECT s.session_id, s.src_ip, s.started_at, COUNT(e.id) AS events
         FROM sessions s JOIN events e USING(session_id)
         GROUP BY s.session_id ORDER BY s.started_at DESC""")
-    return render_template("index.html", sessions=sessions)
+    grouped, rows = events_by_session(), []
+    for s in sessions:
+        events = grouped[s["session_id"]]
+        commands = [n for n, e in enumerate(events) if e["eventid"] == "cowrie.command.input"]
+        critical = sorted(n for t in map_session(events) if t["id"] in CRITICAL for n in t["events"])
+        suspicious = [n for n in commands if SUSPICIOUS.search(str(events[n].get("input", "")))]
+        level = 2 if critical else 1 if suspicious else 0
+        rows.append({**dict(s), "commands": len(commands), "level": level,
+                     "severity": ("Normal", "Suspicious", "Critical")[level],
+                     "first": (critical or suspicious or [0])[0],  # where Replay opens
+                     "origin": origin_of(s["session_id"], s["src_ip"])})
+    return render_template("index.html", sessions=rows)
 
 
 def session_data(session_id):

@@ -71,6 +71,7 @@
   .dash { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:1rem; }
   .panel { grid-column:span 2; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:0 .9rem .9rem; }
   .panel.half { grid-column:span 3; } .panel.full { grid-column:1 / -1; overflow-x:auto; }
+  .tiles span.warn { border-top-color:var(--accent); } .tiles span.warn b { color:var(--accent); }
   .tiles span.bad { border-top-color:var(--bad); } .tiles span.bad b { color:var(--bad); }
   .panel h3 { font-size:.95rem; margin:0 -.9rem .8rem; padding:.6rem .9rem; border-bottom:1px solid var(--line); }
   .panel h3 a { float:right; font-weight:400; }
