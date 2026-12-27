@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>MITRE ATT&amp;CK (rule-based)</h2>
+<p>SAMPLE sessions are invented data.</p>
+<table>
+  <tr><th>Technique</th><th>Name</th><th>Sessions</th></tr>
+  {% for id, t in techniques %}
+  <tr><td>{{ id }}</td><td>{{ t.name }}</td>
+      <td>{% for s in t.sessions %}<a href="{{ url_for('replay', session_id=s) }}">{{ s }}</a> {% endfor %}</td></tr>
+  {% else %}<tr><td colspan="3">No techniques matched yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

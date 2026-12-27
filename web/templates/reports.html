@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Reports</h2>
+<p>Open a report, then press Ctrl+P to save it as PDF. <a href="{{ url_for('blocklist') }}">Download blocklist.csv</a></p>
+<table>
+  <tr><th>Session</th><th>Started (UTC)</th><th>Report</th></tr>
+  {% for s in sessions %}
+  <tr><td>{{ s.session_id }}</td><td>{{ (s.started_at or '')[:19] }}</td>
+      <td><a href="{{ url_for('report', session_id=s.session_id) }}">Open report</a></td></tr>
+  {% else %}<tr><td colspan="3">No sessions yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

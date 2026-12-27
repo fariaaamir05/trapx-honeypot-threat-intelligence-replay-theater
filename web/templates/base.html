@@ -47,16 +47,20 @@
   header small { margin:auto .7rem 0; color:var(--dim); }
   main { margin-left:14.6rem; }
   @media (max-width:800px) { header { position:static; width:auto; flex-direction:row; flex-wrap:wrap; } main { margin:0; } }
+  .group { color:var(--dim); font-size:.7rem; text-transform:uppercase; letter-spacing:.12em; margin:.7rem .7rem 0; }
+  header { overflow-y:auto; }
 </style>
 {% set path = request.path %}
 <header><b>TRAPX</b>
-  {% for href, label, on in [
-      ('/dashboard', 'Dashboard', path == '/dashboard'),
-      ('/', 'Session Explorer', path == '/'),
-      ('/replay', 'Replay Theater', path.startswith('/session/')),
-      ('/iocs', 'Threat Intelligence', path in ['/iocs', '/indicator'])] %}
-  <a href="{{ href }}" class="{{ 'on' if on }}">{{ label }}</a>
-  {% endfor %}
+  {% for group, links in [
+    ('Monitor', [('/dashboard', 'Dashboard'), ('/live', 'Live Activity')]),
+    ('Investigate', [('/', 'Session Explorer'), ('/replay', 'Replay Theater')]),
+    ('Intelligence', [('/iocs', 'Threat Intelligence'), ('/mitre', 'MITRE ATT&CK')]),
+    ('System', [('/reports', 'Reports'), ('/health', 'Honeypot Health')])] %}
+  <span class="group">{{ group }}</span>
+  {% for href, label in links %}
+  <a href="{{ href }}" class="{{ 'on' if path == href or (href == '/replay' and path.startswith('/session/')) or (href == '/iocs' and path == '/indicator') }}">{{ label }}</a>
+  {% endfor %}{% endfor %}
   <small>Local lab</small>
 </header>
 <main>{% block content %}{% endblock %}</main>

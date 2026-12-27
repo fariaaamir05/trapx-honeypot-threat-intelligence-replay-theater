@@ -279,5 +279,61 @@ def dashboard():
                            charts=event_stats())
 
 
+app.config["LOG"] = str(ROOT / "data" / "log" / "cowrie.json")
+
+
+def events_by_session():
+    grouped = {}
+    for row in query("SELECT session_id, raw_json FROM events ORDER BY timestamp, id"):
+        grouped.setdefault(row["session_id"], []).append(json.loads(row["raw_json"]))
+    return grouped
+
+
+@app.route("/live")
+def live():
+    rows = []
+    for row in query("""SELECT session_id, raw_json FROM events WHERE session_id NOT LIKE 'SAMPLE-%'
+                        ORDER BY timestamp DESC, id DESC LIMIT 30"""):
+        e = json.loads(row["raw_json"])
+        kind = e["eventid"].removeprefix("cowrie.")
+        detail = (f"user={e.get('username')}" if kind.startswith("login")  # no passwords
+                  else e.get("input") or e.get("url") or "")
+        rows.append([e["timestamp"][:19].replace("T", " "), row["session_id"], kind, detail])
+    return render_template("live.html", rows=rows)
+
+
+@app.route("/mitre")
+def mitre_overview():
+    found = {}
+    for session_id, events in events_by_session().items():
+        for t in map_session(events):
+            entry = found.setdefault(t["id"], {"name": t["name"], "sessions": []})
+            entry["sessions"].append(session_id)
+    return render_template("mitre.html", techniques=sorted(found.items()))
+
+
+@app.route("/reports")
+def reports():
+    return render_template("reports.html", sessions=session_choices())
+
+
+@app.route("/health")
+def health():
+    def stamp(seconds):
+        return datetime.fromtimestamp(seconds, timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+    log = Path(app.config["LOG"])
+    newest = query("SELECT MAX(timestamp) AS t FROM events WHERE session_id NOT LIKE 'SAMPLE-%'")
+    unchecked = sum(r["verdict"] == "not checked" for r in load_iocs())
+    checks = [
+        ("Cowrie log file", f"{log.stat().st_size} bytes" if log.is_file() else "not found"),
+        ("Log last written", stamp(log.stat().st_mtime) if log.is_file() else "-"),
+        ("Newest ingested event", (newest[0]["t"] or "none")[:19] if newest else "none"),
+        ("Events stored", len(query("SELECT 1 FROM events"))),
+        ("Indicators waiting for a verdict", unchecked),
+    ]
+    return render_template("health.html", checks=checks)
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)  # local only, debug off
