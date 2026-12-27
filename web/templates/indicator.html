@@ -1,16 +1,51 @@
 {% extends "base.html" %}
 {% block content %}
+<p><a href="{{ url_for('iocs') }}">&larr; All indicators</a></p>
 <h2>Indicator ({{ kind }})</h2>
-<p><code>{{ value }}</code></p>
-<p>Verdict: <b class="v-{{ intel.verdict|replace(' ', '-') }}">{{ intel.verdict }}</b>
-  &nbsp; {{ intel.source }} {{ intel.tags }}</p>
-<p>OTX: {{ intel.otx }}</p>
-<h3>Seen in {{ sessions|length }} session(s)</h3>
+<p style="word-break:break-all"><code>{{ value }}</code></p>
+<p class="tiles">
+  <span class="{{ 'bad' if intel.verdict == 'malicious' else 'warn' if intel.verdict == 'suspicious' }}"><b>{{ intel.verdict|capitalize }}</b> Verdict</span>
+  <span><b>{{ sessions|length }}</b> Sessions</span>
+  <span><b style="font-size:1.1rem">{{ first[:16]|replace('T', ' ') or '-' }}</b> First seen (UTC)</span>
+  <span><b style="font-size:1.1rem">{{ last[:16]|replace('T', ' ') or '-' }}</b> Last seen (UTC)</span>
+</p>
+<h3>Why this verdict</h3>
+<p>{% if intel.source == 'sample data' %}This is invented sample data, not a real finding.
+  {% elif intel.verdict == 'skipped' %}A private or reserved address. It is never sent to outside services.
+  {% elif intel.verdict == 'not checked' %}No lookup result yet. The collector checks new indicators when API keys are set.
+  {% elif intel.verdict == 'clean' %}The service reported no detections. That does not prove it is safe.
+  {% else %}Reported by the source below.{% endif %}</p>
+<table>
+  <tr><th>Source</th><td>{{ intel.source }}</td></tr>
+  <tr><th>Evidence</th><td>{{ intel.tags or '-' }}</td></tr>
+  <tr><th>Checked</th><td>{{ (intel.last_seen or '-')[:10] }}</td></tr>
+  <tr><th>AlienVault OTX</th><td>{{ intel.otx }}</td></tr>
+</table>
+<h3>Sessions</h3>
 <table>
   <tr><th>Session</th><th>Origin</th><th>Source IP</th><th>Started (UTC)</th></tr>
   {% for s in sessions %}
   <tr><td><a href="{{ url_for('replay', session_id=s.session_id) }}">{{ s.session_id }}</a></td>
-      <td>{{ s.origin }}</td><td>{{ s.src_ip }}</td><td>{{ (s.started_at or '')[:19] }}</td></tr>
+      <td>{{ s.origin }}</td><td>{{ s.src_ip }}</td><td>{{ (s.started_at or '')[:19]|replace('T', ' ') }}</td></tr>
   {% endfor %}
+</table>
+<h3>Commands in these sessions</h3>
+{% if total_commands > commands|length %}<p>Showing the latest {{ commands|length }} of {{ total_commands }}.</p>{% endif %}
+<table>
+  <tr><th>Time (UTC)</th><th>Command</th><th>Session</th></tr>
+  {% for c in commands %}
+  <tr class="{{ 'mention' if c.mentions }}"><td>{{ c.stamp[:19]|replace('T', ' ') }}</td><td>{{ c.command }}</td>
+      <td><a href="{{ url_for('replay', session_id=c.session) }}#e{{ c.number }}">Replay {{ c.session }}</a></td></tr>
+  {% else %}<tr><td colspan="3">No commands were typed.</td></tr>{% endfor %}
+</table>
+<h3>Related indicators</h3>
+<p>Seen in the same sessions. Appearing together does not by itself make an indicator malicious.</p>
+<table>
+  <tr><th>Indicator</th><th>Type</th><th>Verdict</th><th>Shared sessions</th><th>Link</th></tr>
+  {% for r in related %}
+  <tr><td style="word-break:break-all"><a href="{{ url_for('indicator', type=r.type, value=r.value) }}">{{ r.value }}</a></td><td>{{ r.type }}</td>
+      <td><span class="v-{{ r.verdict|replace(' ', '-') }}">{{ r.verdict }}</span></td><td>{{ r.shared }}</td>
+      <td>{{ 'same event' if r.direct else 'same session' }}</td></tr>
+  {% else %}<tr><td colspan="5">None.</td></tr>{% endfor %}
 </table>
 {% endblock %}

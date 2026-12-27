@@ -77,7 +77,7 @@ def cast(session_id):
 
 def verdict_for(kind, value):
     try:
-        rows = query("SELECT verdict, source, tags FROM indicators "
+        rows = query("SELECT * FROM indicators "
                      "WHERE type=? AND indicator=?", (kind, value))
     except sqlite3.OperationalError:  # enrichment has not run yet
         rows = []
@@ -216,13 +216,41 @@ def load_iocs():
              sessions_with(row["type"], row["indicator"])})} for row in rows]
 
 
+def investigate(value, sessions):
+    """Commands and other indicators from the sessions where this one appeared."""
+    grouped = events_by_session()
+    commands, related, direct = [], {}, set()
+    for s in sessions:
+        events = grouped.get(s["session_id"], [])
+        for n, e in enumerate(events):
+            found = extract_indicators([e])
+            if any(v == value for _, v in found):  # e.g. a download naming both URL and hash
+                direct.update(pair for pair in found if pair[1] != value)
+            if e["eventid"] == "cowrie.command.input":
+                text = str(e.get("input", ""))
+                commands.append({"session": s["session_id"], "number": n, "stamp": e["timestamp"],
+                                 "command": text[:160], "mentions": value in text})
+        for kind, other in extract_indicators(events):
+            if other != value:
+                related.setdefault((kind, other), set()).add(s["session_id"])
+    commands.sort(key=lambda c: c["stamp"])
+    ranked = sorted(related.items(), key=lambda item: (item[0] not in direct, -len(item[1]), item[0]))
+    return commands, [{"type": kind, "value": other, "shared": len(ids), "direct": (kind, other) in direct,
+                       "verdict": verdict_for(kind, other)["verdict"]}
+                      for (kind, other), ids in ranked]
+
+
 @app.route("/indicator")
 def indicator():
     kind, value = request.args.get("type", ""), request.args.get("value", "")
     sessions = sessions_with(kind, value)
     if not sessions:
         abort(404)
+    commands, related = investigate(value, sessions)
+    seen = sorted(s["started_at"] for s in sessions if s["started_at"])
     return render_template("indicator.html", kind=kind, value=value, sessions=sessions,
+                           commands=commands[-30:], total_commands=len(commands), related=related,
+                           first=seen[0] if seen else "", last=seen[-1] if seen else "",
                            intel=verdict_for(kind, value))
 
 
