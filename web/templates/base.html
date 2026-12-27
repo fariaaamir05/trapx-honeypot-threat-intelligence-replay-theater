@@ -4,7 +4,7 @@
 {% block head %}{% endblock %}
 <title>TRAPX Replay Theater</title>
 <style>
-  :root { --bg:#080b12; --panel:#111826; --line:#243047; --text:#dbe2f0; --dim:#8b98b0; --accent:#35d0e0;
+  :root { --bg:#f8f3e7; --panel:#fffcf4; --line:#e3d8bf; --text:#3b2f22; --dim:#7a6a54; --accent:#8a5f00; --honey:#d99a17;
           --mono:ui-monospace,"JetBrains Mono",Consolas,monospace; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,sans-serif; }
   header { display:flex; gap:2rem; align-items:center; padding:.8rem 1.5rem; background:var(--panel); border-bottom:1px solid var(--line); }
@@ -16,34 +16,38 @@
   th, td { text-align:left; padding:.45rem .8rem; border-bottom:1px solid var(--line); }
   th { color:var(--dim); font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; }
   td, code { font-family:var(--mono); font-size:.85rem; white-space:pre-wrap; word-break:break-word; }
-  tbody tr:hover { background:#172238; }
+  tbody tr:hover { background:#f5ead0; }
   button, select, input[type=search] { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:.35rem .8rem; }
   button:hover { border-color:var(--accent); cursor:pointer; }
   input[type=search] { width:20rem; max-width:100%; margin-bottom:.8rem; }
   .badge, [class^=v-] { display:inline-block; border:1px solid currentColor; border-radius:99px; padding:0 .6rem; font:600 .75rem var(--mono); }
-  .v-malicious { color:#ff6b6b; } .v-suspicious { color:#ffb347; } .v-clean { color:#6ee7a0; }
+  .v-malicious { color:#a32d2d; } .v-suspicious { color:#9a5200; } .v-clean { color:#3f6b35; }
   .v-skipped, .v-unknown, .v-not-checked { color:var(--dim); }
   .tiles { display:flex; flex-wrap:wrap; gap:1rem; }
   .tiles span { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.8rem 1.2rem; min-width:10rem; color:var(--dim); }
   .tiles b { display:block; font:700 2rem var(--mono); color:var(--accent); }
   .controls { display:flex; flex-wrap:wrap; gap:.8rem; align-items:center; margin-bottom:.5rem; }
-  #bar { flex:1; accent-color:var(--accent); }
+  #bar { flex:1; accent-color:var(--honey); }
   .ticks { display:flex; gap:2px; height:1.4rem; margin-bottom:1rem; }
-  .ticks i { flex:1; border-radius:2px; background:#33415c; cursor:pointer; }
-  .ticks i.cmd { background:var(--accent); } .ticks i.hot { background:#ffb347; }
-  .ticks i.later { opacity:.2; } .ticks i.here { outline:2px solid #fff; }
+  .ticks i { flex:1; border-radius:2px; background:#d5c7a8; cursor:pointer; }
+  .ticks i.cmd { background:var(--honey); } .ticks i.hot { background:#b4461f; }
+  .ticks i.later { opacity:.2; } .ticks i.here { outline:2px solid var(--text); }
   .layout { display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-start; }
   .feed { flex:2; min-width:20rem; max-height:60vh; overflow:auto; }
   aside { flex:1; min-width:16rem; max-height:60vh; overflow:auto; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.6rem .8rem; margin-bottom:.6rem; }
   .card code, .card small { display:block; word-break:break-all; margin-top:.3rem; }
-  .event.future { opacity:.15; } .event.flagged { color:#ffb347; }
-  .event.now { background:#15384a; box-shadow:inset 3px 0 var(--accent); }
-  .leaflet-tile { filter:invert(1) hue-rotate(180deg) brightness(.85); }
+  .event.future { opacity:.15; } .event.flagged { color:#a3401a; }
+  .event.now { background:#f6e3ac; box-shadow:inset 3px 0 var(--accent); }
+  .leaflet-tile { filter:sepia(.45) saturate(.85); }
   header { position:fixed; inset:0 auto 0 0; width:13rem; flex-direction:column; align-items:stretch; gap:.3rem; padding:1.2rem .8rem; border:0; border-right:1px solid var(--line); }
   header b { font-size:1.3rem; margin:0 .6rem 1rem; }
   header a { padding:.45rem .7rem; border-radius:6px; }
-  header a.on { background:#15384a; }
+  header a.on { background:#d99a17; color:#2b2118; }
+  header { background:#4a3b2a; }
+  header a, header .group, header small { color:#eadfc6; }
+  header b { color:#f0b93a; }
+  header a:hover { color:#f0b93a; } header a.on:hover { color:#2b2118; }
   header small { margin:auto .7rem 0; color:var(--dim); }
   main { margin-left:14.6rem; }
   @media (max-width:800px) { header { position:static; width:auto; flex-direction:row; flex-wrap:wrap; } main { margin:0; } }

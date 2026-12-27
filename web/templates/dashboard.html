@@ -28,14 +28,14 @@ if (window.L) {
   places.forEach(p => {
     const label = document.createElement("span");
     label.textContent = (p.sample ? "SAMPLE " : "") + p.ip + " (" + p.country + ")";
-    L.circleMarker([p.lat, p.lon], {radius: 8, color: p.sample ? "#ffb347" : "#ff6b6b"})
+    L.circleMarker([p.lat, p.lon], {radius: 8, color: p.sample ? "#d99a17" : "#a32d2d"})
       .bindPopup(label).addTo(map);
   });
 }
 const activity = {{ activity|tojson }};
 if (window.Chart) {
-  Chart.defaults.color = "#dbe2f0";
-  Chart.defaults.borderColor = "#27304a";
+  Chart.defaults.color = "#3b2f22";
+  Chart.defaults.borderColor = "#e3d8bf";
   Chart.defaults.font.size = 14;
 }
 const charts = {{ charts|tojson }};
@@ -43,7 +43,7 @@ if (window.Chart) {
   charts.forEach(c => new Chart(document.getElementById(c.id), {
     type: "bar",
     data: {labels: c.data.map(d => d[0]),
-           datasets: [{label: "Count", data: c.data.map(d => d[1]), backgroundColor: "#5cc8ff"}]},
+           datasets: [{label: "Count", data: c.data.map(d => d[1]), backgroundColor: "#d99a17"}]},
     options: {indexAxis: "y", plugins: {legend: {display: false}},
               scales: {x: {beginAtZero: true, ticks: {precision: 0}}}}
   }));
@@ -52,7 +52,7 @@ if (window.Chart) {
   new Chart(document.getElementById("activity"), {
     type: "bar",
     data: {labels: activity.map(a => a[0]),
-           datasets: [{label: "Sessions", data: activity.map(a => a[1]), backgroundColor: "#5cc8ff"}]},
+           datasets: [{label: "Sessions", data: activity.map(a => a[1]), backgroundColor: "#d99a17"}]},
     options: {scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}
   });
 }
