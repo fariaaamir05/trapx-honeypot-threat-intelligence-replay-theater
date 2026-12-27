@@ -3,20 +3,27 @@
 <h2>Dashboard</h2>
 {% if samples %}<p class="v-suspicious">These figures include {{ samples }} SAMPLE sessions with invented data.</p>{% endif %}
 <p class="tiles">{% for name, value in totals.items() %}<span><b>{{ value }}</b> {{ name }}</span>{% endfor %}</p>
-<h3>Source locations</h3>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<div id="map" style="height:22rem;max-width:50rem"></div>
-<h3>Sessions per hour (UTC)</h3>
-<div style="max-width:50rem"><canvas id="activity"></canvas></div>
-{% for c in charts %}
-<h3>{{ c.title }}</h3>
-<div style="max-width:50rem"><canvas id="{{ c.id }}"></canvas></div>
-{% endfor %}
-<h3>Top countries</h3>
-<table>
-  <tr><th>Country</th><th>Sessions</th></tr>
-  {% for country, number in countries %}<tr><td>{{ country }}</td><td>{{ number }}</td></tr>{% endfor %}
-</table>
+<div class="dash">
+  <section class="panel half"><h3>Source locations</h3><div id="map"></div></section>
+  <section class="panel half"><h3>MITRE ATT&amp;CK (rule-based) <a href="{{ url_for('mitre_overview') }}">View all</a></h3>
+    <div class="scroll"><table>
+      <tr><th>Technique</th><th>Description</th><th>Matches</th><th>Last seen (UTC)</th></tr>
+      {% for t in techniques %}<tr><td>{{ t.id }}</td><td>{{ t.name }}</td><td>{{ t.matches }}</td><td>{{ t.last[5:16]|replace('T', ' ') }}</td></tr>
+      {% else %}<tr><td colspan="4">No rule has matched yet.</td></tr>{% endfor %}
+    </table></div>
+  </section>
+  {% for c in charts|sort(attribute='id', reverse=true) %}
+  <section class="panel"><h3>{{ c.title }}</h3><div class="plot small"><canvas id="{{ c.id }}"></canvas></div></section>
+  {% endfor %}
+  <section class="panel half"><h3>Sessions per hour (UTC)</h3><div class="plot small"><canvas id="activity"></canvas></div></section>
+  <section class="panel half"><h3>Top countries</h3>
+    <div class="plot small" style="overflow:auto"><table>
+      <tr><th>Country</th><th>Sessions</th></tr>
+      {% for country, number in countries %}<tr><td>{{ country }}</td><td>{{ number }}</td></tr>{% endfor %}
+    </table></div>
+  </section>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -43,8 +50,8 @@ if (window.Chart) {
   charts.forEach(c => new Chart(document.getElementById(c.id), {
     type: "bar",
     data: {labels: c.data.map(d => d[0]),
-           datasets: [{label: "Count", data: c.data.map(d => d[1]), backgroundColor: "#84a98c"}]},
-    options: {indexAxis: "y", plugins: {legend: {display: false}},
+           datasets: [{label: "Count", data: c.data.map(d => d[1]), backgroundColor: c.id === "logins" ? ["#dda15e", "#84a98c"] : "#84a98c"}]},
+    options: {indexAxis: "y", maintainAspectRatio: false, plugins: {legend: {display: false}},
               scales: {x: {beginAtZero: true, ticks: {precision: 0}}}}
   }));
 }
@@ -53,7 +60,8 @@ if (window.Chart) {
     type: "bar",
     data: {labels: activity.map(a => a[0]),
            datasets: [{label: "Sessions", data: activity.map(a => a[1]), backgroundColor: "#84a98c"}]},
-    options: {scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}
+    options: {maintainAspectRatio: false, plugins: {legend: {display: false}},
+              scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}
   });
 }
 </script>

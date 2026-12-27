@@ -278,11 +278,18 @@ def dashboard():
     totals = {"Sessions": len(sessions),
               "Unique IPs": len({s["src_ip"] for s in sessions if s["src_ip"]}),
               "Malicious indicators": sum(r["verdict"] == "malicious" for r in iocs)}
+    seen = {}
+    for events in events_by_session().values():
+        for t in map_session(events):
+            entry = seen.setdefault(t["id"], {"id": t["id"], "name": t["name"], "matches": 0, "last": ""})
+            entry["matches"] += len(t["events"])
+            entry["last"] = max([entry["last"], *(events[n]["timestamp"] for n in t["events"])])
+    techniques = sorted(seen.values(), key=lambda t: t["last"], reverse=True)[:5]
     activity = sorted(hours.items())
     ranking = sorted(top.items(), key=lambda item: -item[1])[:5]
     return render_template("dashboard.html", totals=totals,
                            activity=activity, countries=ranking,
-                           places=places, samples=samples,
+                           places=places, samples=samples, techniques=techniques,
                            charts=event_stats())
 
 
