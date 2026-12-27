@@ -21,7 +21,7 @@
 <div class="legend">
   <span><i></i>Other event</span><span><i class="cmd"></i>Command</span><span><i class="hot"></i>Suspicious command</span>
 </div>
-<div class="layout">
+<div class="layout theater">
   <div class="feed">
     <table>
       <tr><th>Time</th><th>Event</th><th>Detail</th></tr>
@@ -31,7 +31,12 @@
     </table>
   </div>
   <aside>
-    <h3>MITRE ATT&amp;CK (rule-based)</h3>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="mitre">MITRE ATT&amp;CK <small>{{ techniques|length }}</small></button>
+      <button role="tab" aria-selected="false" aria-controls="intel">Threat intel <small>{{ intel|length }}</small></button>
+    </div>
+    <div class="pane" id="mitre" role="tabpanel">
+    <p class="note">Rule-based mapping</p>
     {% for t in techniques %}
     <div class="card technique" data-first="{{ t.events[0] }}">
       <a href="https://attack.mitre.org/techniques/{{ t.id|replace('.', '/') }}/" target="_blank" rel="noopener"><b>{{ t.id }}</b></a> {{ t.name }}
@@ -40,7 +45,8 @@
     {% else %}
     <p>No rule matched.</p>
     {% endfor %}
-    <h3>Threat intelligence</h3>
+    </div>
+    <div class="pane" id="intel" role="tabpanel" hidden>
     {% for i in intel %}
     <div class="card" data-first="{{ i.first }}">
       <b class="v-{{ i.verdict|replace(' ', '-') }}">{{ i.verdict }}</b> {{ i.type }}
@@ -48,7 +54,10 @@
       <small>{{ i.source }} {{ i.tags }}</small>
       <small>OTX: {{ i.otx }}</small>
     </div>
+    {% else %}
+    <p>No indicators found.</p>
     {% endfor %}
+    </div>
   </aside>
 </div>
 <h3>Terminal recording</h3>
@@ -106,6 +115,14 @@ function start() {
 play.onclick = () => timer ? stop() : start();
 speed.onchange = () => { if (timer) { stop(); start(); } };
 bar.oninput = () => { stop(); show(Number(bar.value)); };
+const tabs = document.querySelectorAll("[role=tab]");
+tabs.forEach(tab => tab.onclick = () => {
+  tabs.forEach(t => {
+    t.setAttribute("aria-selected", t === tab);
+    document.getElementById(t.getAttribute("aria-controls")).hidden = t !== tab;
+  });
+  show(Number(bar.value));
+});
 show(0);
 </script>
 <script>

@@ -41,9 +41,14 @@
   .ticks i.cmd { background:var(--ok); } .ticks i.hot { background:var(--accent); }
   .ticks i.later { opacity:.25; } .ticks i.here { outline:2px solid var(--text); }
   .layout { display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-start; }
-  .feed { flex:2; min-width:20rem; max-height:60vh; overflow:auto; background:#0b1412; border:1px solid var(--line); border-radius:8px; }
+  .feed { flex:2; min-width:20rem; height:clamp(26rem,75vh,52rem); overflow:auto; background:#0b1412; border:1px solid var(--line); border-radius:8px; }
   .feed table { background:transparent; } .feed th { position:sticky; top:0; background:#0b1412; }
-  aside { flex:1; min-width:16rem; max-height:60vh; overflow:auto; }
+  aside { flex:1; min-width:20rem; height:clamp(26rem,75vh,52rem); display:flex; flex-direction:column; background:#0b1412; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .tabs { display:flex; border-bottom:1px solid var(--line); }
+  .tabs button { flex:1; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; color:var(--dim); padding:.6rem; font:.85rem var(--mono); }
+  .tabs button[aria-selected=true] { color:var(--accent); border-bottom-color:var(--accent); background:var(--panel); }
+  .pane { flex:1; min-height:0; overflow:auto; padding:.6rem; }
+  .note { margin:0 0 .6rem; color:var(--dim); font-size:.8rem; }
   .card { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--ok); border-radius:8px; padding:.6rem .8rem; margin-bottom:.6rem; }
   .card code, .card small { display:block; word-break:break-all; margin-top:.3rem; }
   .legend { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; margin-bottom:1rem; color:var(--dim); font:.75rem var(--mono); }
