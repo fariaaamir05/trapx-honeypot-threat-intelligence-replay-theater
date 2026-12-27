@@ -65,7 +65,8 @@
   .legend i.cmd { background:var(--ok); } .legend i.hot { background:var(--accent); }
   .card.current { border-color:var(--accent); border-left-width:3px; background:#24403a; box-shadow:0 0 0 1px var(--accent); }
   .card small.current { color:var(--accent); font-weight:700; }
-  .event.future { opacity:.2; } .event.flagged { color:var(--accent); }
+  .event.future { opacity:.2; } .event.flagged { color:var(--accent); } .event.critical { color:var(--bad); }
+  .ticks i.crit, .legend i.crit { background:var(--bad); }
   .event.now { background:#24403a; box-shadow:inset 3px 0 var(--accent); }
   .leaflet-tile { filter:invert(1) hue-rotate(180deg) saturate(.35) brightness(.8); }
 </style>

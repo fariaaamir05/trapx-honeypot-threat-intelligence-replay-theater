@@ -18,17 +18,17 @@
   <span id="count"></span>
 </div>
 <div class="ticks">
-  {% for e in events %}<i class="{{ 'hot' if e.flagged else ('cmd' if e.kind.startswith('command') else '') }}" title="{{ e.time }} {{ e.kind }}"></i>{% endfor %}
+  {% for e in events %}<i class="{{ 'crit' if e.critical else 'hot' if e.flagged else ('cmd' if e.kind.startswith('command') else '') }}" title="{{ e.time }} {{ e.kind }}"></i>{% endfor %}
 </div>
 <div class="legend">
-  <span><i></i>Other event</span><span><i class="cmd"></i>Command</span><span><i class="hot"></i>Suspicious command</span>
+  <span><i></i>Other event</span><span><i class="cmd"></i>Command</span><span><i class="hot"></i>Suspicious command</span><span><i class="crit"></i>Critical command</span>
 </div>
 <div class="layout theater">
   <div class="feed">
     <table>
       <tr><th>Time</th><th>Event</th><th>Detail</th></tr>
       {% for e in events %}
-      <tr class="event {{ 'flagged' if e.flagged }}" tabindex="0" data-stamp="{{ e.stamp }}" data-kind="{{ e.kind }}" data-evidence="{{ e.detail }}"><td>{{ e.time }}</td><td>{{ e.kind }}</td><td>{{ e.detail }}</td></tr>
+      <tr class="event{{ ' flagged' if e.flagged }}{{ ' critical' if e.critical }}" tabindex="0" data-stamp="{{ e.stamp }}" data-kind="{{ e.kind }}" data-evidence="{{ e.detail }}"><td>{{ e.time }}</td><td>{{ e.kind }}</td><td>{{ e.detail }}</td></tr>
       {% endfor %}
     </table>
   </div>
@@ -122,8 +122,9 @@ function describe(n) {
   set("d-kind", row.dataset.kind);
   set("d-evidence", row.dataset.evidence || "No command, address or user recorded for this event.");
   const hot = row.classList.contains("flagged"), severity = document.getElementById("d-severity");
-  severity.textContent = hot ? "Suspicious" : "Normal";
-  severity.className = hot ? "v-suspicious" : "v-clean";
+  const critical = row.classList.contains("critical");
+  severity.textContent = critical ? "Critical" : hot ? "Suspicious" : "Normal";
+  severity.className = critical ? "v-malicious" : hot ? "v-suspicious" : "v-clean";
   const names = [...cards].filter(card => card.querySelector(`small[data-event="${n}"]`))
     .map(card => card.querySelector("a").textContent + " " + card.querySelector("a").nextSibling.textContent.trim());
   set("d-mitre", names.join("\n") || "No rule matched this event.");

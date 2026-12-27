@@ -19,6 +19,8 @@ from reconstruct import extract_indicators  # noqa: E402
 from mitre import map_session  # noqa: E402
 from ttylog import to_cast  # noqa: E402
 
+# Attempts on password hashes, SSH keys or cron (see the rules in mitre.py).
+CRITICAL = {"T1003.008", "T1098.004", "T1053.003"}
 SUSPICIOUS = re.compile(r"\bwget\b|\bcurl\b|chmod \+x|\bnc\b|base64 -d|python3? -c|"
                         r"/etc/passwd|/etc/shadow|\bcrontab\b|authorized_keys")
 app = Flask(__name__)
@@ -116,10 +118,15 @@ def session_data(session_id):
                        "flagged": flagged})
         for indicator in extract_indicators([e]):
             found.setdefault(indicator, number)  # first event where it appears
+    techniques = map_session(raw)
+    for technique in techniques:
+        if technique["id"] in CRITICAL:
+            for number in technique["events"]:
+                events[number]["critical"] = events[number]["flagged"] = True
     intel = [{"type": kind, "value": value, "first": first, **verdict_for(kind, value)}
              for (kind, value), first in sorted(found.items(), key=lambda item: item[1])]
     return {"session_id": session_id, "events": events, "intel": intel,
-            "techniques": map_session(raw), "recording": recording_for(raw) is not None,
+            "techniques": techniques, "recording": recording_for(raw) is not None,
             "src_ip": next((e.get("src_ip") for e in raw if e.get("src_ip")), ""),
             "started": raw[0]["timestamp"][:19], "ended": raw[-1]["timestamp"][:19]}
 
