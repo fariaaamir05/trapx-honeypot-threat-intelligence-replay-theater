@@ -2,9 +2,18 @@
 {% block content %}
 <h2>Dashboard</h2>
 {% if samples %}<p class="v-suspicious">These figures include {{ samples }} SAMPLE sessions with invented data.</p>{% endif %}
-<p class="tiles">{% for name, value in totals.items() %}<span><b>{{ value }}</b> {{ name }}</span>{% endfor %}</p>
+<p class="tiles">{% for name, value in totals.items() %}<span{% if name == 'Critical commands' %} class="bad"{% endif %}><b>{{ value }}</b> {{ name }}</span>{% endfor %}</p>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="dash">
+  <section class="panel full"><h3>Recent critical and suspicious commands</h3>
+    <table>
+      <tr><th>Time (UTC)</th><th>Command</th><th>Severity</th><th>Session</th></tr>
+      {% for c in recent %}<tr><td>{{ c.stamp[5:19]|replace('T', ' ') }}</td><td>{{ c.command }}</td>
+        <td><span class="{{ 'v-malicious' if c.critical else 'v-suspicious' }}">{{ 'Critical' if c.critical else 'Suspicious' }}</span></td>
+        <td><a href="{{ url_for('replay', session_id=c.session) }}#e{{ c.number }}">Replay {{ c.session }}</a></td></tr>
+      {% else %}<tr><td colspan="4">No suspicious commands yet.</td></tr>{% endfor %}
+    </table>
+  </section>
   <section class="panel half"><h3>Source locations</h3><div id="map"></div></section>
   <section class="panel half"><h3>MITRE ATT&amp;CK (rule-based) <a href="{{ url_for('mitre_overview') }}">View all</a></h3>
     <div class="scroll"><table>

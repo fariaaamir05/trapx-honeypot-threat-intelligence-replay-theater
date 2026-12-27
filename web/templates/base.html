@@ -70,14 +70,15 @@
   .event.now { background:#24403a; box-shadow:inset 3px 0 var(--accent); }
   .dash { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:1rem; }
   .panel { grid-column:span 2; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:0 .9rem .9rem; }
-  .panel.half { grid-column:span 3; }
+  .panel.half { grid-column:span 3; } .panel.full { grid-column:1 / -1; overflow-x:auto; }
+  .tiles span.bad { border-top-color:var(--bad); } .tiles span.bad b { color:var(--bad); }
   .panel h3 { font-size:.95rem; margin:0 -.9rem .8rem; padding:.6rem .9rem; border-bottom:1px solid var(--line); }
   .panel h3 a { float:right; font-weight:400; }
   .plot, #map { position:relative; height:16rem; }
   .plot.small { height:13rem; }
   .scroll { height:16rem; overflow:auto; }
   @media (max-width:60rem) { .panel, .panel.half { grid-column:1 / -1; } }
-  #map .leaflet-tile { filter:invert(1) hue-rotate(180deg) saturate(.35) brightness(.8); }
+  #map .leaflet-tile { filter:grayscale(1) brightness(.6) contrast(3) sepia(1) hue-rotate(90deg) saturate(.7) brightness(.65); }
 </style>
 {% set path = request.path %}
 {% set current = '/replay' if path.startswith('/session/') else ('/iocs' if path == '/indicator' else path) %}

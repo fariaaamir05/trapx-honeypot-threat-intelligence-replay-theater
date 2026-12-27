@@ -193,6 +193,8 @@ document.getElementById("next").onclick = () => {
 document.addEventListener("keydown", e => {
   if (e.code === "Space" && !["BUTTON", "SELECT", "INPUT"].includes(e.target.tagName)) { e.preventDefault(); play.click(); }
 });
-show(0);
+// A dashboard link such as #e8 opens the session on that event.
+const wanted = /^#e(\d+)$/.exec(location.hash);
+show(wanted && Number(wanted[1]) < rows.length ? Number(wanted[1]) : 0);
 </script>
 {% endblock %}

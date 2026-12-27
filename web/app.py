@@ -278,18 +278,27 @@ def dashboard():
     totals = {"Sessions": len(sessions),
               "Unique IPs": len({s["src_ip"] for s in sessions if s["src_ip"]}),
               "Malicious indicators": sum(r["verdict"] == "malicious" for r in iocs)}
-    seen = {}
-    for events in events_by_session().values():
-        for t in map_session(events):
+    seen, commands = {}, []
+    for session_id, events in events_by_session().items():
+        mapped = map_session(events)
+        critical = {n for t in mapped if t["id"] in CRITICAL for n in t["events"]}
+        for n, e in enumerate(events):
+            text = str(e.get("input", ""))
+            if e["eventid"].startswith("cowrie.command") and (n in critical or SUSPICIOUS.search(text)):
+                commands.append({"session": session_id, "number": n, "stamp": e["timestamp"],
+                                 "command": text[:120], "critical": n in critical})
+        for t in mapped:
             entry = seen.setdefault(t["id"], {"id": t["id"], "name": t["name"], "matches": 0, "last": ""})
             entry["matches"] += len(t["events"])
             entry["last"] = max([entry["last"], *(events[n]["timestamp"] for n in t["events"])])
+    totals["Critical commands"] = sum(c["critical"] for c in commands)
+    recent = sorted(commands, key=lambda c: c["stamp"], reverse=True)[:6]
     techniques = sorted(seen.values(), key=lambda t: t["last"], reverse=True)[:5]
     activity = sorted(hours.items())
     ranking = sorted(top.items(), key=lambda item: -item[1])[:5]
     return render_template("dashboard.html", totals=totals,
                            activity=activity, countries=ranking,
-                           places=places, samples=samples, techniques=techniques,
+                           places=places, samples=samples, techniques=techniques, recent=recent,
                            charts=event_stats())
 
 
