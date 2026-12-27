@@ -1,22 +1,55 @@
 {% extends "base.html" %}
-{% block head %}<meta http-equiv="refresh" content="5">{% endblock %}
 {% block content %}
 <h2>Live Activity</h2>
+<p id="offline" hidden><span class="v-malicious">Dashboard not reachable. Showing the last data received.</span></p>
+<div id="live">
+<p>Collector: {% if collecting %}<span class="v-clean">running</span>{% else %}<span class="v-malicious">stopped</span>
+  Start it with <code>python3 ingestion/watch.py</code>{% endif %}</p>
+<h3>Connected now</h3>
+<table>
+  <tr><th>Session</th><th>Attacker IP</th><th>Since (UTC)</th><th>Logged in as</th><th>Commands</th><th>Last command</th></tr>
+  {% for s in active %}
+  <tr><td><a href="{{ url_for('replay', session_id=s.sid) }}">{{ s.sid }}</a></td><td>{{ s.ip }}</td><td>{{ s.started }}</td>
+      <td>{{ s.user or 'not logged in' }}</td><td>{{ s.commands }}</td><td>{{ s.last }}</td></tr>
+  {% else %}<tr><td colspan="6">Nobody is connected.</td></tr>{% endfor %}
+</table>
 <p class="tiles">
   <span><b>{{ rows|length }}</b> Latest events</span>
   <span><b>{{ rows|map(attribute='sid')|unique|list|length }}</b> Sessions in view</span>
   <span class="bad"><b>{{ rows|selectattr('level', 'equalto', 2)|list|length }}</b> Critical commands</span>
   <span class="warn"><b>{{ rows|selectattr('level', 'equalto', 1)|list|length }}</b> Suspicious commands</span>
 </p>
-<p>Newest 30 captured events, refreshed every 5 seconds. Run the watcher to feed this page.</p>
+<p>Newest 30 captured events. New ones flash.</p>
 <table>
   <tr><th>Time (UTC)</th><th>Session</th><th>Event</th><th>Detail</th><th>Severity</th></tr>
   {% for r in rows %}
-  <tr class="{{ 'danger' if r.level == 2 }}">
+  <tr class="{{ 'danger' if r.level == 2 }}" data-id="{{ r.id }}">
     <td>{{ r.time }}</td><td><a href="{{ url_for('replay', session_id=r.sid) }}">{{ r.sid }}</a></td>
     <td>{{ r.kind }}</td><td>{{ r.detail }}</td>
     <td>{% if r.level %}<span class="{{ 'v-malicious' if r.level == 2 else 'v-suspicious' }}">{{ 'Critical' if r.level == 2 else 'Suspicious' }}</span>{% endif %}</td>
   </tr>
   {% else %}<tr><td colspan="5">No activity yet.</td></tr>{% endfor %}
 </table>
+</div>
+<script>
+// Swap in fresh content without reloading, so the page does not jump.
+const live = document.getElementById("live");
+const newest = () => Math.max(0, ...[...live.querySelectorAll("tr[data-id]")].map(r => Number(r.dataset.id)));
+let seen = newest();
+async function refresh() {
+  try {
+    const response = await fetch(location.href, {cache: "no-store"});
+    if (!response.ok) throw new Error(response.status);
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    live.innerHTML = page.getElementById("live").innerHTML;
+    live.querySelectorAll("tr[data-id]").forEach(r => r.classList.toggle("fresh", Number(r.dataset.id) > seen));
+    seen = Math.max(seen, newest());
+    document.getElementById("offline").hidden = true;
+  } catch (error) {
+    document.getElementById("offline").hidden = false;
+  }
+  setTimeout(refresh, 3000);
+}
+setTimeout(refresh, 3000);
+</script>
 {% endblock %}

@@ -8,7 +8,7 @@ import re
 import sqlite3
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
@@ -346,10 +346,35 @@ def events_by_session():
     return grouped
 
 
+app.config["HEARTBEAT"] = str(ROOT / "data" / "watcher.heartbeat")
+
+
+def collector_running():
+    beat = Path(app.config["HEARTBEAT"])
+    return beat.is_file() and datetime.now().timestamp() - beat.stat().st_mtime < 30
+
+
+def open_sessions():
+    """Connections that have not closed and were active in the last 10 minutes."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S")
+    found = []
+    for session_id, events in events_by_session().items():
+        if (session_id.startswith("SAMPLE-") or events[-1]["timestamp"] < cutoff
+                or any(e["eventid"] == "cowrie.session.closed" for e in events)):
+            continue
+        ip = next((e.get("src_ip") for e in events if e.get("src_ip")), "")
+        commands = [str(e.get("input", "")) for e in events if e["eventid"] == "cowrie.command.input"]
+        found.append({"sid": session_id, "ip": ip, "started": events[0]["timestamp"][11:19],
+                      "user": next((e.get("username") for e in events
+                                    if e["eventid"] == "cowrie.login.success"), None),
+                      "commands": len(commands), "last": commands[-1][:80] if commands else ""})
+    return found
+
+
 @app.route("/live")
 def live():
     rows = []
-    for row in query("""SELECT session_id, raw_json FROM events WHERE session_id NOT LIKE 'SAMPLE-%'
+    for row in query("""SELECT id, session_id, raw_json FROM events WHERE session_id NOT LIKE 'SAMPLE-%'
                         ORDER BY timestamp DESC, id DESC LIMIT 30"""):
         e = json.loads(row["raw_json"])
         kind = e["eventid"].removeprefix("cowrie.")
@@ -361,9 +386,10 @@ def live():
                 level = 2
             elif SUSPICIOUS.search(str(detail)):
                 level = 1
-        rows.append({"time": e["timestamp"][:19].replace("T", " "), "sid": row["session_id"],
+        rows.append({"id": row["id"], "time": e["timestamp"][:19].replace("T", " "), "sid": row["session_id"],
                      "kind": kind, "detail": detail, "level": level})
-    return render_template("live.html", rows=rows)
+    return render_template("live.html", rows=rows, active=open_sessions(),
+                           collecting=collector_running())
 
 
 @app.route("/mitre")
