@@ -40,10 +40,23 @@
   .event.future { opacity:.15; } .event.flagged { color:#ffb347; }
   .event.now { background:#15384a; box-shadow:inset 3px 0 var(--accent); }
   .leaflet-tile { filter:invert(1) hue-rotate(180deg) brightness(.85); }
+  header { position:fixed; inset:0 auto 0 0; width:13rem; flex-direction:column; align-items:stretch; gap:.3rem; padding:1.2rem .8rem; border:0; border-right:1px solid var(--line); }
+  header b { font-size:1.3rem; margin:0 .6rem 1rem; }
+  header a { padding:.45rem .7rem; border-radius:6px; }
+  header a.on { background:#15384a; }
+  header small { margin:auto .7rem 0; color:var(--dim); }
+  main { margin-left:14.6rem; }
+  @media (max-width:800px) { header { position:static; width:auto; flex-direction:row; flex-wrap:wrap; } main { margin:0; } }
 </style>
+{% set path = request.path %}
 <header><b>TRAPX</b>
-  {% for href, label in [('/', 'Sessions'), ('/iocs', 'IOC table'), ('/dashboard', 'Dashboard')] %}
-  <a href="{{ href }}" class="{{ 'on' if request.path == href }}">{{ label }}</a>
+  {% for href, label, on in [
+      ('/dashboard', 'Dashboard', path == '/dashboard'),
+      ('/', 'Session Explorer', path == '/'),
+      ('/replay', 'Replay Theater', path.startswith('/session/')),
+      ('/iocs', 'Threat Intelligence', path in ['/iocs', '/indicator'])] %}
+  <a href="{{ href }}" class="{{ 'on' if on }}">{{ label }}</a>
   {% endfor %}
+  <small>Local lab</small>
 </header>
 <main>{% block content %}{% endblock %}</main>

@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, Response, abort, g, render_template, request
+from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ingestion"))
@@ -124,9 +124,23 @@ def session_data(session_id):
             "started": raw[0]["timestamp"][:19], "ended": raw[-1]["timestamp"][:19]}
 
 
+def session_choices():
+    return query("SELECT session_id, started_at FROM sessions ORDER BY started_at DESC")
+
+
+@app.route("/replay")
+def theater():
+    """Open the theater directly: newest real session, else newest sample."""
+    ids = [row["session_id"] for row in session_choices()]
+    if not ids:
+        return redirect(url_for("index"))
+    latest = next((i for i in ids if not i.startswith("SAMPLE-")), ids[0])
+    return redirect(url_for("replay", session_id=latest))
+
+
 @app.route("/session/<session_id>")
 def replay(session_id):
-    return render_template("replay.html", **session_data(session_id))
+    return render_template("replay.html", choices=session_choices(), **session_data(session_id))
 
 
 @app.route("/session/<session_id>/report")
