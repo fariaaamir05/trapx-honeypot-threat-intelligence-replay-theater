@@ -36,7 +36,7 @@
   .tiles b { display:block; font-size:2rem; color:var(--text); }
   .controls { display:flex; flex-wrap:wrap; gap:.8rem; align-items:center; margin-bottom:.5rem; }
   #bar { flex:1; accent-color:var(--accent); }
-  .ticks { display:flex; gap:2px; height:1.4rem; margin-bottom:1rem; }
+  .ticks { display:flex; gap:2px; height:1.4rem; margin-bottom:.4rem; }
   .ticks i { flex:1; border-radius:2px; background:var(--line); cursor:pointer; }
   .ticks i.cmd { background:var(--ok); } .ticks i.hot { background:var(--accent); }
   .ticks i.later { opacity:.25; } .ticks i.here { outline:2px solid var(--text); }
@@ -46,6 +46,11 @@
   aside { flex:1; min-width:16rem; max-height:60vh; overflow:auto; }
   .card { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--ok); border-radius:8px; padding:.6rem .8rem; margin-bottom:.6rem; }
   .card code, .card small { display:block; word-break:break-all; margin-top:.3rem; }
+  .legend { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; margin-bottom:1rem; color:var(--dim); font:.75rem var(--mono); }
+  .legend i { display:inline-block; width:.8rem; height:.8rem; margin-right:.4rem; vertical-align:-1px; border-radius:2px; background:var(--line); }
+  .legend i.cmd { background:var(--ok); } .legend i.hot { background:var(--accent); }
+  .card.current { border-color:var(--accent); border-left-width:3px; background:#24403a; box-shadow:0 0 0 1px var(--accent); }
+  .card small.current { color:var(--accent); font-weight:700; }
   .event.future { opacity:.2; } .event.flagged { color:var(--accent); }
   .event.now { background:#24403a; box-shadow:inset 3px 0 var(--accent); }
   .leaflet-tile { filter:invert(1) hue-rotate(180deg) saturate(.35) brightness(.8); }

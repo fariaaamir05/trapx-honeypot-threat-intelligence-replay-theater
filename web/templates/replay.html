@@ -18,6 +18,9 @@
 <div class="ticks">
   {% for e in events %}<i class="{{ 'hot' if e.flagged else ('cmd' if e.kind.startswith('command') else '') }}" title="{{ e.time }} {{ e.kind }}"></i>{% endfor %}
 </div>
+<div class="legend">
+  <span><i></i>Other event</span><span><i class="cmd"></i>Command</span><span><i class="hot"></i>Suspicious command</span>
+</div>
 <div class="layout">
   <div class="feed">
     <table>
@@ -30,9 +33,9 @@
   <aside>
     <h3>MITRE ATT&amp;CK (rule-based)</h3>
     {% for t in techniques %}
-    <div class="card" data-first="{{ t.events[0] }}">
+    <div class="card technique" data-first="{{ t.events[0] }}">
       <a href="https://attack.mitre.org/techniques/{{ t.id|replace('.', '/') }}/" target="_blank" rel="noopener"><b>{{ t.id }}</b></a> {{ t.name }}
-      {% for n in t.events %}<small>{{ events[n].time }} {{ events[n].kind }} {{ events[n].detail }}</small>{% endfor %}
+      {% for n in t.events %}<small data-event="{{ n }}">{{ events[n].time }} {{ events[n].kind }} {{ events[n].detail }}</small>{% endfor %}
     </div>
     {% else %}
     <p>No rule matched.</p>
@@ -66,6 +69,7 @@ if (window.AsciinemaPlayer) {
 const rows = document.querySelectorAll("tr.event"), cards = document.querySelectorAll(".card");
 const bar = document.getElementById("bar"), play = document.getElementById("play");
 const speed = document.getElementById("speed"), count = document.getElementById("count");
+const feed = document.querySelector(".feed");
 let timer = null;
 
 function show(n) {
@@ -73,7 +77,22 @@ function show(n) {
   rows.forEach((row, i) => { row.classList.toggle("future", i > n); row.classList.toggle("now", i === n); });
   cards.forEach(card => card.hidden = Number(card.dataset.first) > n);
   count.textContent = (n + 1) + " / " + rows.length;
-  rows[n].scrollIntoView({block: "nearest"});
+  let match = null;
+  cards.forEach(card => {
+    const evidence = card.querySelectorAll("small[data-event]");
+    evidence.forEach(line => line.classList.toggle("current", Number(line.dataset.event) === n));
+    const current = [...evidence].some(line => Number(line.dataset.event) === n);
+    card.classList.toggle("current", current);
+    if (current) match ??= card;
+  });
+  reveal(feed, rows[n], feed.querySelector("th").offsetHeight);
+  if (match) reveal(match.parentElement, match);
+}
+// Scroll only inside the panel, so playback never moves the whole page.
+function reveal(panel, item, header = 0) {
+  const box = panel.getBoundingClientRect(), el = item.getBoundingClientRect();
+  if (el.top < box.top + header) panel.scrollTop -= box.top + header - el.top;
+  else if (el.bottom > box.bottom) panel.scrollTop += Math.min(el.bottom - box.bottom, el.top - box.top - header);
 }
 function stop() { clearInterval(timer); timer = null; play.textContent = "Play"; }
 function start() {
