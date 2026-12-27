@@ -1,30 +1,46 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Indicators of compromise</h2>
-<p>Filter:
-  <a href="{{ url_for('iocs') }}">all</a>
-  {% for v in ['malicious', 'suspicious', 'clean', 'unknown', 'skipped', 'not checked'] %}
-  | <a href="{{ url_for('iocs', verdict=v) }}">{{ v }}</a>
-  {% endfor %}
-  &nbsp; <a href="{{ url_for('blocklist') }}">Download blocklist.csv</a>
+<p class="tiles">
+  <span><b>{{ total }}</b> Total indicators</span>
+  <span class="bad"><b>{{ malicious }}</b> Malicious</span>
+  <span><b>{{ clean }}</b> Clean</span>
+  <span class="warn"><b>{{ real }}</b> Malicious, not sample</span>
 </p>
+<form class="controls" action="{{ url_for('iocs') }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search indicators" aria-label="Search">
+  <select name="type" aria-label="Type" onchange="this.form.submit()"><option value="">All types</option>{% for k in kinds %}<option {{ 'selected' if k == kind }}>{{ k }}</option>{% endfor %}</select>
+  <select name="origin" aria-label="Origin" onchange="this.form.submit()"><option value="">All origins</option>{% for o in origins %}<option {{ 'selected' if o == origin }}>{{ o }}</option>{% endfor %}</select>
+  <input type="hidden" name="verdict" value="{{ verdict }}"><input type="hidden" name="sort" value="{{ sort }}">
+  <button>Search</button>
+  <a href="{{ url_for('blocklist') }}" title="Malicious indicators only, without sample data">Download blocklist.csv</a>
+</form>
+<nav class="pills">
+  <a href="{{ url_for('iocs', q=q, type=kind, origin=origin, sort=sort) }}" class="{{ 'on' if not verdict }}">All ({{ matching }})</a>
+  {% for v in ['malicious', 'suspicious', 'clean', 'unknown', 'skipped', 'not checked'] %}
+  <a href="{{ url_for('iocs', verdict=v, q=q, type=kind, origin=origin, sort=sort) }}" class="{{ 'on' if verdict == v }}">{{ v|capitalize }} ({{ counts.get(v, 0) }})</a>
+  {% endfor %}
+</nav>
+<div style="overflow-x:auto">
 <table>
   <tr>
     {% for key in ['indicator', 'type', 'verdict', 'sessions'] %}
-    <th><a href="{{ url_for('iocs', sort=key, verdict=verdict) }}">{{ key|title }}</a></th>
+    <th><a href="{{ url_for('iocs', sort=key, verdict=verdict, q=q, type=kind, origin=origin) }}">{{ key|title }}</a></th>
     {% endfor %}
-    <th>Origin</th><th>Details</th>
+    <th>Origin</th><th>Details</th><th>First seen (UTC)</th>
   </tr>
   {% for r in rows %}
-  <tr><td><a href="{{ url_for('indicator', type=r.type, value=r.indicator) }}">{{ r.indicator }}</a></td><td>{{ r.type }}</td>
-      <td class="v-{{ r.verdict|replace(' ', '-') }}">{{ r.verdict }}</td>
-      <td>{{ r.sessions }}</td><td>{{ r.origins|join(', ') }}</td><td>{{ r.source or '-' }} {{ r.tags or '' }}</td></tr>
+  <tr class="{{ 'danger' if r.verdict == 'malicious' }}"><td><a href="{{ url_for('indicator', type=r.type, value=r.indicator) }}">{{ r.indicator }}</a></td><td>{{ r.type }}</td>
+      <td><span class="v-{{ r.verdict|replace(' ', '-') }}">{{ r.verdict }}</span></td>
+      <td>{{ r.sessions }}</td><td>{{ r.origins|join(', ') }}</td><td>{{ r.source or '-' }} {{ r.tags or '' }}</td>
+      <td>{{ (r.first_seen or '-')[:16]|replace('T', ' ') }}</td></tr>
   {% else %}
-  <tr><td colspan="6">No indicators to show.</td></tr>
+  <tr><td colspan="7">No indicators match. Choose All or clear the search.</td></tr>
   {% endfor %}
 </table>
+</div>
 <p>Page {{ page }} of {{ pages }}
-  {% if page > 1 %}<a href="{{ url_for('iocs', page=page-1, sort=sort, verdict=verdict) }}">Previous</a>{% endif %}
-  {% if page < pages %}<a href="{{ url_for('iocs', page=page+1, sort=sort, verdict=verdict) }}">Next</a>{% endif %}
+  {% if page > 1 %}<a href="{{ url_for('iocs', page=page-1, sort=sort, verdict=verdict, q=q, type=kind, origin=origin) }}">Previous</a>{% endif %}
+  {% if page < pages %}<a href="{{ url_for('iocs', page=page+1, sort=sort, verdict=verdict, q=q, type=kind, origin=origin) }}">Next</a>{% endif %}
 </p>
 {% endblock %}

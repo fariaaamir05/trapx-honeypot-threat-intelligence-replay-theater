@@ -199,7 +199,9 @@ def load_iocs():
     try:
         rows = query("""SELECT s.indicator, s.type, COUNT(DISTINCT s.session_id) AS sessions,
               COALESCE(i.verdict, 'not checked') AS verdict, i.source, i.score, i.tags,
-              i.last_seen AS checked
+              i.last_seen AS checked,
+              (SELECT MIN(x.started_at) FROM sessions x JOIN session_indicators y USING(session_id)
+                WHERE y.indicator=s.indicator AND y.type=s.type) AS first_seen
             FROM session_indicators s
             LEFT JOIN indicators i ON i.indicator=s.indicator AND i.type=s.type
             GROUP BY s.indicator, s.type""")
@@ -225,12 +227,28 @@ def iocs():
     sort = request.args.get("sort", "verdict")
     if sort not in ("indicator", "type", "verdict", "sessions"):
         sort = "verdict"
-    rows = [r for r in load_iocs() if not verdict or r["verdict"] == verdict]
+    search, kind, origin = (request.args.get(k, "") for k in ("q", "type", "origin"))
+    every = load_iocs()
+    matching = [r for r in every
+                if search.lower() in r["indicator"].lower()
+                and (not kind or r["type"] == kind)
+                and (not origin or origin in r["origins"])]
+    counts = {}
+    for r in matching:
+        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+    rows = [r for r in matching if not verdict or r["verdict"] == verdict]
     rows.sort(key=lambda r: r[sort], reverse=sort == "sessions")
     pages = max(1, (len(rows) + 24) // 25)
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
     return render_template("iocs.html", rows=rows[(page - 1) * 25:page * 25],
-                           verdict=verdict, sort=sort, page=page, pages=pages)
+                           verdict=verdict, sort=sort, page=page, pages=pages,
+                           counts=counts, matching=len(matching), q=search, kind=kind, origin=origin,
+                           kinds=sorted({r["type"] for r in every}),
+                           origins=sorted({o for r in every for o in r["origins"]}),
+                           total=len(every),
+                           malicious=sum(r["verdict"] == "malicious" for r in every),
+                           real=sum(r["verdict"] == "malicious" and r["source"] != "sample data" for r in every),
+                           clean=sum(r["verdict"] == "clean" for r in every))
 
 
 @app.route("/blocklist.csv")
