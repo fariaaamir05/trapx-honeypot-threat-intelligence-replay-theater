@@ -25,6 +25,14 @@
 <input type="search" id="eventSearch"
        placeholder="Search IP, protocol, signature...">
 
+<div class="event-filters" style="margin: 12px 0; display: flex; gap: 8px; flex-wrap: wrap;">
+  <button type="button" class="filter-btn active" data-filter="all">All Events</button>
+  <button type="button" class="filter-btn" data-filter="alert">Alerts</button>
+  <button type="button" class="filter-btn" data-filter="flow">Flows</button>
+  <button type="button" class="filter-btn" data-filter="dns">DNS</button>
+  <button type="button" class="filter-btn" data-filter="http">HTTP</button>
+</div>
+
 <style>
   #eventTable {
     width: 100%;
@@ -41,28 +49,32 @@
     vertical-align: top;
   }
 
-#eventTable th:nth-child(1),
-#eventTable td:nth-child(1) { width: 12%; }
+  #eventTable th:nth-child(1),
+  #eventTable td:nth-child(1) { width: 12%; }
 
-#eventTable th:nth-child(2),
-#eventTable td:nth-child(2) { width: 6%; }
+  #eventTable th:nth-child(2),
+  #eventTable td:nth-child(2) { width: 6%; }
 
-#eventTable th:nth-child(3),
-#eventTable td:nth-child(3) { width: 14%; }
+  #eventTable th:nth-child(3),
+  #eventTable td:nth-child(3) { width: 14%; }
 
-#eventTable th:nth-child(4),
-#eventTable td:nth-child(4) { width: 14%; }
+  #eventTable th:nth-child(4),
+  #eventTable td:nth-child(4) { width: 14%; }
 
-#eventTable th:nth-child(5),
-#eventTable td:nth-child(5) { width: 8%; }
+  #eventTable th:nth-child(5),
+  #eventTable td:nth-child(5) { width: 8%; }
 
-#eventTable th:nth-child(6),
-#eventTable td:nth-child(6) { width: 34%; }
+  #eventTable th:nth-child(6),
+  #eventTable td:nth-child(6) { width: 34%; }
 
-#eventTable th:nth-child(7),
-#eventTable td:nth-child(7) { width: 12%; }
+  #eventTable th:nth-child(7),
+  #eventTable td:nth-child(7) { width: 12%; }
 
-
+  .filter-btn.active {
+    background: #496b59;
+    color: white;
+    border-color: #496b59;
+  }
 </style>
 
 <div style="width:100%; overflow-x:hidden;">
@@ -81,7 +93,7 @@
 
     <tbody>
       {% for e in events %}
-      <tr>
+      <tr data-event-type="{{ (e.event_type or 'unknown')|lower }}">
         <td>{{ (e.timestamp or '-')[:19].replace('T', ' ') }}</td>
         <td>{{ e.event_type or '-' }}</td>
         <td>{{ e.src_ip or '-' }}{% if e.src_port %}:{{ e.src_port }}{% endif %}</td>
@@ -89,21 +101,21 @@
         <td>{{ e.protocol or '-' }}</td>
         <td>{{ e.signature or e.category or '-' }}</td>
         <td>
-  {% if e.severity == 1 %}
-    <span class="v-suspicious">Priority 1 · High</span>
-  {% elif e.severity == 2 %}
-    <span class="v-suspicious">Priority 2 · Medium</span>
-  {% elif e.severity == 3 %}
-    <span class="v-unknown">Priority 3 · Low</span>
-  {% else %}
-    <span class="v-unknown">
-      {{ 'Priority ' ~ e.severity if e.severity is not none else 'Unknown' }}
-    </span>
-  {% endif %}
-</td>
+          {% if e.severity == 1 %}
+            <span class="v-suspicious">Priority 1 · High</span>
+          {% elif e.severity == 2 %}
+            <span class="v-suspicious">Priority 2 · Medium</span>
+          {% elif e.severity == 3 %}
+            <span class="v-unknown">Priority 3 · Low</span>
+          {% else %}
+            <span class="v-unknown">
+              {{ 'Priority ' ~ e.severity if e.severity is not none else 'Unknown' }}
+            </span>
+          {% endif %}
+        </td>
       </tr>
       {% else %}
-      <tr>
+      <tr class="empty-row">
         <td colspan="7">No network events available.</td>
       </tr>
       {% endfor %}
@@ -112,11 +124,36 @@
 </div>
 
 <script>
-document.getElementById("eventSearch").addEventListener("input", function () {
-  const term = this.value.toLowerCase();
+const searchInput = document.getElementById("eventSearch");
+const filterButtons = document.querySelectorAll(".filter-btn");
+const eventRows = document.querySelectorAll(
+  "#eventTable tbody tr[data-event-type]"
+);
 
-  document.querySelectorAll("#eventTable tbody tr").forEach(row => {
-    row.hidden = !row.textContent.toLowerCase().includes(term);
+let activeFilter = "all";
+
+function filterEvents() {
+  const term = searchInput.value.toLowerCase().trim();
+
+  eventRows.forEach(row => {
+    const type = row.dataset.eventType;
+    const matchesType = activeFilter === "all" || type === activeFilter;
+    const matchesSearch = row.textContent.toLowerCase().includes(term);
+
+    row.hidden = !(matchesType && matchesSearch);
+  });
+}
+
+searchInput.addEventListener("input", filterEvents);
+
+filterButtons.forEach(button => {
+  button.addEventListener("click", function () {
+    activeFilter = this.dataset.filter;
+
+    filterButtons.forEach(btn => btn.classList.remove("active"));
+    this.classList.add("active");
+
+    filterEvents();
   });
 });
 </script>
