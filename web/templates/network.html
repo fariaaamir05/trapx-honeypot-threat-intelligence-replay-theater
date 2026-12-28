@@ -12,9 +12,15 @@
 </div>
 
 <h3>Event Distribution</h3>
-<div class="tiles">
+<div style="max-width:700px">
   {% for item in event_types %}
-  <span>{{ item.event_type or 'Unknown' }}<b>{{ item.count }}</b></span>
+  <div style="display:flex; align-items:center; gap:10px; margin:6px 0">
+    <span style="width:70px">{{ item['event_type'] or 'unknown' }}</span>
+    <div style="flex:1; background:rgba(128,128,128,.15)">
+      <div style="height:16px; min-width:2px; background:#6fa386; width:{{ 100 * item['count'] / event_types[0]['count'] }}%"></div>
+    </div>
+    <b style="width:60px; text-align:right">{{ item['count'] }}</b>
+  </div>
   {% else %}
   <p>No Suricata events recorded yet.</p>
   {% endfor %}
