@@ -435,6 +435,24 @@ def network_monitor():
     )
 
 
+@app.route("/sysmon")
+def sysmon_monitor():
+    term = request.args.get("q", "").strip()
+    like = f"%{term}%"
+    events = query("""
+        SELECT * FROM sysmon_events
+        WHERE ? = '' OR image LIKE ? OR command_line LIKE ?
+              OR username LIKE ? OR dest_ip LIKE ? OR dest_port LIKE ?
+        ORDER BY timestamp DESC, id DESC
+        LIMIT 200
+    """, (term, like, like, like, like, like))
+    counts = {r["event_id"]: r["n"] for r in query(
+        "SELECT event_id, COUNT(*) AS n FROM sysmon_events GROUP BY event_id")}
+    totals = {"Total events": sum(counts.values()),
+              "Processes": counts.get(1, 0), "Network connections": counts.get(3, 0)}
+    return render_template("sysmon.html", events=events, totals=totals, term=term)
+
+
 @app.route("/live")
 def live():
     rows = []

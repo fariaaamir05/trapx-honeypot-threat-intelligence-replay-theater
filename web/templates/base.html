@@ -91,7 +91,7 @@
 {% set path = request.path %}
 {% set current = '/replay' if path.startswith('/session/') else ('/iocs' if path == '/indicator' else path) %}
 {% set menu = [
-  ('Monitor', [('/dashboard', 'Dashboard'),('/live', 'Live Activity'),('/network', 'Network Monitor')]),
+  ('Monitor', [('/dashboard', 'Dashboard'),('/live', 'Live Activity'),('/network', 'Network Monitor'),('/sysmon', 'Sysmon')]),
   ('Investigate', [('/', 'Session Explorer'), ('/replay', 'Replay Theater')]),
   ('Intelligence', [('/iocs', 'Threat Intelligence'), ('/mitre', 'MITRE ATT&CK')]),
   ('System', [('/reports', 'Reports'), ('/health', 'Honeypot Health')])] %}
