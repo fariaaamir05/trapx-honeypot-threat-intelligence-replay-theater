@@ -399,6 +399,42 @@ def open_sessions():
     return found
 
 
+@app.route("/network")
+def network_monitor():
+    events = query("""
+        SELECT id, timestamp, event_type, src_ip, src_port,
+               dest_ip, dest_port, protocol, signature,
+               severity, category, flow_id, community_id
+        FROM suricata_events
+        ORDER BY timestamp DESC, id DESC
+        LIMIT 200
+    """)
+
+    totals = {
+        "Total events": len(query("SELECT id FROM suricata_events")),
+        "Alerts": len(query("SELECT id FROM suricata_events WHERE event_type='alert'")),
+        "Flows": len(query("SELECT id FROM suricata_events WHERE event_type='flow'")),
+        "DNS events": len(query("SELECT id FROM suricata_events WHERE event_type='dns'")),
+        "High priority": len(query(
+            "SELECT id FROM suricata_events WHERE event_type='alert' AND severity=1"
+        )),
+    }
+
+    event_types = query("""
+        SELECT event_type, COUNT(*) AS count
+        FROM suricata_events
+        GROUP BY event_type
+        ORDER BY count DESC
+    """)
+
+    return render_template(
+        "network.html",
+        events=events,
+        totals=totals,
+        event_types=event_types
+    )
+
+
 @app.route("/live")
 def live():
     rows = []

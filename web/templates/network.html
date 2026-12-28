@@ -1,0 +1,76 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Network Monitor</h2>
+<p class="note">Suricata network events captured in your local lab.</p>
+
+<div class="tiles">
+  {% for label, value in totals.items() %}
+  <span>{{ label }}<b>{{ value }}</b></span>
+  {% endfor %}
+</div>
+
+<h3>Event Distribution</h3>
+<div class="tiles">
+  {% for item in event_types %}
+  <span>{{ item.event_type or 'Unknown' }}<b>{{ item.count }}</b></span>
+  {% else %}
+  <p>No Suricata events recorded yet.</p>
+  {% endfor %}
+</div>
+
+<h3>Recent Network Events</h3>
+
+<input type="search" id="eventSearch" placeholder="Search IP, protocol, signature...">
+
+<div style="overflow-x:auto">
+<table id="eventTable">
+  <thead>
+    <tr>
+      <th>Time</th>
+      <th>Type</th>
+      <th>Source</th>
+      <th>Destination</th>
+      <th>Protocol</th>
+      <th>Signature</th>
+      <th>Severity</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for e in events %}
+    <tr>
+      <td>{{ (e.timestamp or '-')[:19].replace('T', ' ') }}</td>
+      <td>{{ e.event_type or '-' }}</td>
+      <td>{{ e.src_ip or '-' }}{% if e.src_port %}:{{ e.src_port }}{% endif %}</td>
+      <td>{{ e.dest_ip or '-' }}{% if e.dest_port %}:{{ e.dest_port }}{% endif %}</td>
+      <td>{{ e.protocol or '-' }}</td>
+      <td>{{ e.signature or e.category or '-' }}</td>
+      <td>
+        {% if e.severity == 1 %}
+          <span class="v-malicious">1 · High priority</span>
+        {% elif e.severity == 2 %}
+          <span class="v-suspicious">2 · Medium</span>
+        {% elif e.severity == 3 %}
+          <span class="v-clean">3 · Low</span>
+        {% else %}
+          <span class="v-unknown">{{ e.severity if e.severity is not none else '-' }}</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7">No network events available.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<script>
+document.getElementById("eventSearch").addEventListener("input", function () {
+  const term = this.value.toLowerCase();
+  document.querySelectorAll("#eventTable tbody tr").forEach(row => {
+    row.hidden = !row.textContent.toLowerCase().includes(term);
+  });
+});
+</script>
+{% endblock %}
