@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "ingestion"))
 from reconstruct import extract_indicators  # noqa: E402
 from mitre import map_session  # noqa: E402
 from ttylog import to_cast  # noqa: E402
+from correlate import correlate  # noqa: E402
 
 # Attempts on password hashes, SSH keys or cron (see the rules in mitre.py).
 CRITICAL = {"T1003.008", "T1098.004", "T1053.003"}
@@ -451,6 +452,16 @@ def sysmon_monitor():
     totals = {"Total events": sum(counts.values()),
               "Processes": counts.get(1, 0), "Network connections": counts.get(3, 0)}
     return render_template("sysmon.html", events=events, totals=totals, term=term)
+
+
+@app.route("/correlation")
+def correlation():
+    cowrie = query("""SELECT raw_json FROM events
+                      WHERE raw_json LIKE '%cowrie.session.connect%'
+                      AND session_id NOT LIKE 'SAMPLE-%'""")
+    network = query("SELECT raw_json FROM suricata_events WHERE dest_port = 2222")
+    matches = correlate([r["raw_json"] for r in cowrie], [r["raw_json"] for r in network])
+    return render_template("correlation.html", matches=matches)
 
 
 @app.route("/live")
