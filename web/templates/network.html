@@ -22,64 +22,79 @@
 
 <h3>Recent Network Events</h3>
 
-<input type="search" id="eventSearch" placeholder="Search IP, protocol, signature...">
+<input type="search" id="eventSearch"
+       placeholder="Search IP, protocol, signature...">
+
 <style>
-#eventTable th, #eventTable td {
+  #eventTable {
+    width: 100%;
+    min-width: 1100px;
+    table-layout: auto;
+  }
+
+  #eventTable th,
+  #eventTable td {
     white-space: nowrap;
-}
-#eventTable td:nth-child(6) {
+  }
+
+  #eventTable td:nth-child(6) {
     white-space: normal;
     min-width: 260px;
-}
+  }
 </style>
+
 <div style="overflow-x:auto">
-    
-<table id="eventTable" style="width:100%; min-width:1100px; table-layout:auto;"></table>
-  <thead>
-    <tr>
-      <th>Time</th>
-      <th>Type</th>
-      <th>Source</th>
-      <th>Destination</th>
-      <th>Protocol</th>
-      <th>Signature</th>
-      <th>Severity</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for e in events %}
-    <tr>
-      <td>{{ (e.timestamp or '-')[:19].replace('T', ' ') }}</td>
-      <td>{{ e.event_type or '-' }}</td>
-      <td>{{ e.src_ip or '-' }}{% if e.src_port %}:{{ e.src_port }}{% endif %}</td>
-      <td>{{ e.dest_ip or '-' }}{% if e.dest_port %}:{{ e.dest_port }}{% endif %}</td>
-      <td>{{ e.protocol or '-' }}</td>
-      <td>{{ e.signature or e.category or '-' }}</td>
-      <td>
-        {% if e.severity == 1 %}
-          <span class="v-malicious">1 · High priority</span>
-        {% elif e.severity == 2 %}
-          <span class="v-suspicious">2 · Medium</span>
-        {% elif e.severity == 3 %}
-          <span class="v-clean">3 · Low</span>
-        {% else %}
-          <span class="v-unknown">{{ e.severity if e.severity is not none else '-' }}</span>
-        {% endif %}
-      </td>
-    </tr>
-    {% else %}
-    <tr><td colspan="7">No network events available.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+  <table id="eventTable">
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Type</th>
+        <th>Source</th>
+        <th>Destination</th>
+        <th>Protocol</th>
+        <th>Signature</th>
+        <th>Severity</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td>{{ (e.timestamp or '-')[:19].replace('T', ' ') }}</td>
+        <td>{{ e.event_type or '-' }}</td>
+        <td>{{ e.src_ip or '-' }}{% if e.src_port %}:{{ e.src_port }}{% endif %}</td>
+        <td>{{ e.dest_ip or '-' }}{% if e.dest_port %}:{{ e.dest_port }}{% endif %}</td>
+        <td>{{ e.protocol or '-' }}</td>
+        <td>{{ e.signature or e.category or '-' }}</td>
+        <td>
+          {% if e.severity == 1 %}
+            <span class="v-malicious">1 · High priority</span>
+          {% elif e.severity == 2 %}
+            <span class="v-suspicious">2 · Medium</span>
+          {% elif e.severity == 3 %}
+            <span class="v-clean">3 · Low</span>
+          {% else %}
+            <span class="v-unknown">{{ e.severity if e.severity is not none else '-' }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7">No network events available.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 
 <script>
 document.getElementById("eventSearch").addEventListener("input", function () {
   const term = this.value.toLowerCase();
+
   document.querySelectorAll("#eventTable tbody tr").forEach(row => {
     row.hidden = !row.textContent.toLowerCase().includes(term);
   });
 });
 </script>
+
 {% endblock %}
