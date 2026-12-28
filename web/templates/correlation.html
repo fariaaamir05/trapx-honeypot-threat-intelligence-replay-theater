@@ -17,7 +17,7 @@
     {% for m in matches %}
     <tr>
       <td>{{ m.time }}</td>
-      <td>{{ m.session }}</td>
+      <td><a href="{{ url_for('replay', session_id=m.session) }}">{{ m.session }}</a></td>
       <td>{{ m.ip }}:{{ m.port }}</td>
       <td>{{ m.flow.types if m.flow else 'No match' }}</td>
       <td>{{ '%.2f s'|format(m.flow.gap) if m.flow else '-' }}</td>
