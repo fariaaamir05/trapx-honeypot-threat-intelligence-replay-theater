@@ -89,16 +89,18 @@
         <td>{{ e.protocol or '-' }}</td>
         <td>{{ e.signature or e.category or '-' }}</td>
         <td>
-          {% if e.severity == 1 %}
-            <span class="v-malicious">1 · High priority</span>
-          {% elif e.severity == 2 %}
-            <span class="v-suspicious">2 · Medium</span>
-          {% elif e.severity == 3 %}
-            <span class="v-clean">3 · Low</span>
-          {% else %}
-            <span class="v-unknown">{{ e.severity if e.severity is not none else '-' }}</span>
-          {% endif %}
-        </td>
+  {% if e.severity == 1 %}
+    <span class="v-suspicious">Priority 1 · High</span>
+  {% elif e.severity == 2 %}
+    <span class="v-suspicious">Priority 2 · Medium</span>
+  {% elif e.severity == 3 %}
+    <span class="v-unknown">Priority 3 · Low</span>
+  {% else %}
+    <span class="v-unknown">
+      {{ 'Priority ' ~ e.severity if e.severity is not none else 'Unknown' }}
+    </span>
+  {% endif %}
+</td>
       </tr>
       {% else %}
       <tr>
