@@ -197,4 +197,23 @@ document.addEventListener("keydown", e => {
 const wanted = /^#e(\d+)$/.exec(location.hash);
 show(wanted && Number(wanted[1]) < rows.length ? Number(wanted[1]) : 0);
 </script>
+<h3>Network record (Suricata)</h3>
+{% if network %}
+<table style="width:100%">
+  <thead><tr><th>Logged at (Kali time)</th><th>Type</th><th>Protocol</th><th>Signature</th></tr></thead>
+  <tbody>
+    {% for n in network %}
+    <tr>
+      <td>{{ n['timestamp'][:19].replace('T', ' ') }}</td>
+      <td>{{ n['event_type'] }}</td>
+      <td>{{ n['protocol'] }}</td>
+      <td>{{ n['signature'] or '-' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="note">No matching Suricata events for this session.</p>
+{% endif %}
+
 {% endblock %}

@@ -148,6 +148,19 @@ def session_data(session_id):
             "started": raw[0]["timestamp"][:19], "ended": raw[-1]["timestamp"][:19]}
 
 
+def network_for(session_id):
+    """Suricata events for the same connection as this Cowrie session."""
+    cowrie = query("""SELECT raw_json FROM events WHERE session_id=?
+                      AND raw_json LIKE '%cowrie.session.connect%'""", (session_id,))
+    rows = query("""SELECT raw_json, flow_id, timestamp, event_type, protocol,
+                           signature, category
+                    FROM suricata_events WHERE dest_port = 2222 ORDER BY timestamp""")
+    matches = correlate([r["raw_json"] for r in cowrie], [r["raw_json"] for r in rows])
+    if not matches or not matches[0]["flow"]:
+        return []
+    return [r for r in rows if r["flow_id"] == str(matches[0]["flow"]["flow_id"])]
+
+
 def session_choices():
     return query("SELECT session_id, started_at FROM sessions ORDER BY started_at DESC")
 
@@ -164,7 +177,8 @@ def theater():
 
 @app.route("/session/<session_id>")
 def replay(session_id):
-    return render_template("replay.html", choices=session_choices(), **session_data(session_id))
+    return render_template("replay.html", choices=session_choices(),
+                           network=network_for(session_id), **session_data(session_id))
 
 
 @app.route("/session/<session_id>/report")
