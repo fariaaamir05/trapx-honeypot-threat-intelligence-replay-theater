@@ -474,7 +474,10 @@ def correlation():
                       WHERE raw_json LIKE '%cowrie.session.connect%'
                       AND session_id NOT LIKE 'SAMPLE-%'""")
     network = query("SELECT raw_json FROM suricata_events WHERE dest_port = 2222")
-    matches = correlate([r["raw_json"] for r in cowrie], [r["raw_json"] for r in network])
+    windows = query("""SELECT timestamp, image, src_ip, src_port FROM sysmon_events
+                       WHERE event_id = 3 AND dest_port = '2222'""")
+    matches = correlate([r["raw_json"] for r in cowrie], [r["raw_json"] for r in network],
+                        windows)
     return render_template("correlation.html", matches=matches)
 
 

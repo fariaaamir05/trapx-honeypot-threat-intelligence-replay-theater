@@ -2,7 +2,7 @@
 
 {% block content %}
 <h2>Correlation</h2>
-<p class="note">Cowrie SSH sessions matched to Suricata events by source IP, source port and connection time.</p>
+<p class="note">Cowrie SSH sessions matched to Suricata events and Windows Sysmon processes by source IP, source port and connection time.</p>
 
 <div class="tiles">
   <span>Sessions<b>{{ matches|length }}</b></span>
@@ -11,19 +11,20 @@
 
 <table style="width:100%">
   <thead>
-    <tr><th>Time (UTC)</th><th>Session</th><th>Source</th><th>Suricata events</th><th>Time gap</th></tr>
+    <tr><th>Time (UTC)</th><th>Session</th><th>Source</th><th>Suricata events</th><th>Time gap</th><th>Attacker process (Sysmon)</th></tr>
   </thead>
   <tbody>
     {% for m in matches %}
     <tr>
       <td>{{ m.time }}</td>
-      <td><a href="{{ url_for('replay', session_id=m.session) }}">{{ m.session }}</a></td>
+      <td>{{ m.session }}</td>
       <td>{{ m.ip }}:{{ m.port }}</td>
       <td>{{ m.flow.types if m.flow else 'No match' }}</td>
       <td>{{ '%.2f s'|format(m.flow.gap) if m.flow else '-' }}</td>
+      <td>{{ m.process or '-' }}</td>
     </tr>
     {% else %}
-    <tr><td colspan="5">No Cowrie sessions yet.</td></tr>
+    <tr><td colspan="6">No Cowrie sessions yet.</td></tr>
     {% endfor %}
   </tbody>
 </table>
