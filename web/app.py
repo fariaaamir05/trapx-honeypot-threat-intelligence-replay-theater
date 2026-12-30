@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "ingestion"))
 from reconstruct import extract_indicators  # noqa: E402
 from mitre import map_session  # noqa: E402
 from ttylog import to_cast  # noqa: E402
-from correlate import correlate  # noqa: E402
+from correlate import correlate, timeline  # noqa: E402
 
 # Attempts on password hashes, SSH keys or cron (see the rules in mitre.py).
 CRITICAL = {"T1003.008", "T1098.004", "T1053.003"}
@@ -161,6 +161,15 @@ def network_for(session_id):
     return [r for r in rows if r["flow_id"] == str(matches[0]["flow"]["flow_id"])]
 
 
+def timeline_for(session_id):
+    cowrie = query("SELECT raw_json FROM events WHERE session_id=? ORDER BY timestamp",
+                   (session_id,))
+    windows = query("""SELECT timestamp, image, src_ip, src_port FROM sysmon_events
+                       WHERE event_id = 3 AND dest_port = '2222'""")
+    return timeline([r["raw_json"] for r in cowrie],
+                    [r["raw_json"] for r in network_for(session_id)], windows)
+
+
 def session_choices():
     return query("SELECT session_id, started_at FROM sessions ORDER BY started_at DESC")
 
@@ -178,7 +187,7 @@ def theater():
 @app.route("/session/<session_id>")
 def replay(session_id):
     return render_template("replay.html", choices=session_choices(),
-                           network=network_for(session_id), **session_data(session_id))
+                           network=network_for(session_id), timeline=timeline_for(session_id), **session_data(session_id))
 
 
 @app.route("/session/<session_id>/report")
