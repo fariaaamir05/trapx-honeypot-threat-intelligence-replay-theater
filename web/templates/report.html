@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>TRAPX report {{ session_id }}</title>
+<title>NexTrace report {{ session_id }}</title>
 <style>
   body { font-family:sans-serif; color:#111; background:#fff; max-width:60rem; margin:2rem auto; padding:0 1rem; }
   h1, h2 { color:#14213d; }
@@ -14,7 +14,7 @@
   @media print { a.back { display:none; } body { margin:0; } }
 </style>
 <a class="back" href="{{ url_for('replay', session_id=session_id) }}">&larr; Back to replay</a>
-<h1>TRAPX investigation report</h1>
+<h1>NexTrace investigation report</h1>
 {% if origin == 'synthetic sample' %}<p class="warn">SAMPLE session: all data below is invented.</p>{% endif %}
 <table>
   <tr><th>Session</th><td>{{ session_id }}</td></tr>

@@ -1,4 +1,4 @@
-# TRAPX: Windows Sysmon Monitoring
+# NexTrace: Windows Sysmon Monitoring
 
 ## Purpose
 Show process and network activity from a Windows lab laptop.

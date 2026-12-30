@@ -1,6 +1,6 @@
-# TRAPX: Honeypot, Threat Intelligence and Attack Replay Theater
+# NexTrace: Honeypot, Threat Intelligence and Attack Replay Theater
 
-Cowrie captures SSH sessions. TRAPX stores them in SQLite, extracts indicators,
+Cowrie captures SSH sessions. NexTrace stores them in SQLite, extracts indicators,
 checks them with AbuseIPDB and VirusTotal, and replays each session in a web page.
 This is a lab project: keep the honeypot and web app on your own machine.
 
@@ -24,7 +24,7 @@ Optional demo data (invented, labelled SAMPLE): `python3 sample/load_samples.py`
 Location lookup for public IPs: `python3 enrichment/geoip.py`
 
 ## Network, Windows and correlation
-TRAPX also records Suricata network events and Windows Sysmon events, matches them
+NexTrace also records Suricata network events and Windows Sysmon events, matches them
 to Cowrie sessions, and shows a unified timeline on each replay page.
 Pages: `/network`, `/sysmon`, `/correlation`.
 

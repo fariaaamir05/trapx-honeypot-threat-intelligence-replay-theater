@@ -1,4 +1,4 @@
-"""Ingest exported Sysmon events (JSON lines) into a separate TRAPX table.
+"""Ingest exported Sysmon events (JSON lines) into a separate NexTrace table.
 
 Usage:
     python3 ingestion/sysmon_ingest.py path/to/sysmon-export.jsonl

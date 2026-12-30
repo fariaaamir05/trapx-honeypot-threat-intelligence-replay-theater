@@ -1,4 +1,4 @@
-# TRAPX: Suricata Network Monitoring
+# NexTrace: Suricata Network Monitoring
 
 ## Purpose
 Suricata records network activity alongside the Cowrie SSH honeypot. The two have separate ingestion pipelines and database tables, and are not yet correlated.

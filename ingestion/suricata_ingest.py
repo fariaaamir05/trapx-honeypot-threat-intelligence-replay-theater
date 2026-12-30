@@ -1,5 +1,5 @@
 
-"""Ingest Suricata EVE JSON events into the separate TRAPX table.
+"""Ingest Suricata EVE JSON events into the separate NexTrace table.
 
 Usage:
     python ingestion/suricata_ingest.py path/to/eve.json

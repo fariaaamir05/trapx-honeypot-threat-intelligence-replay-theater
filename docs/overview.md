@@ -1,6 +1,6 @@
-# TRAPX: Overview
+# NexTrace: Overview
 
-TRAPX is a honeypot threat intelligence replay theater for a local lab. It records an SSH session in a Cowrie honeypot and links it to network and Windows records of the same connection.
+NexTrace is a honeypot threat intelligence replay theater for a local lab. It records an SSH session in a Cowrie honeypot and links it to network and Windows records of the same connection.
 
 ## Architecture
     Attack laptop (Sysmon) ---ssh:2222---> Kali: Cowrie (Docker) + Suricata

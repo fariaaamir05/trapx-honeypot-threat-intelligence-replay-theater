@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% block head %}{% endblock %}
-<title>TRAPX Replay Theater</title>
+<title>NexTrace Replay Theater</title>
 <style>
   :root { --bg:#101c1a; --panel:#192824; --line:#2f4f44; --text:#e8f5ee; --dim:#9db5aa; --accent:#dda15e; --ok:#84a98c; --bad:#e76f51;
           --mono:ui-monospace,"JetBrains Mono",Consolas,monospace; color-scheme:dark; }
@@ -95,7 +95,7 @@
   ('Investigate', [('/', 'Session Explorer'), ('/replay', 'Replay Theater')]),
   ('Intelligence', [('/iocs', 'Threat Intelligence'), ('/mitre', 'MITRE ATT&CK')]),
   ('System', [('/reports', 'Reports'), ('/health', 'Honeypot Health')])] %}
-<header><b><svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1 22 5v8c0 6-4 10-10 12C6 23 2 19 2 13V5z"/><path d="m7 10 4 3-4 3M13 17h4"/></svg>TRAPX</b>
+<header><b><svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1 22 5v8c0 6-4 10-10 12C6 23 2 19 2 13V5z"/><path d="m7 10 4 3-4 3M13 17h4"/></svg>NexTrace</b>
   <nav>{% for group, links in menu %}
   <a href="{{ links[0][0] }}" class="{{ 'on' if current in links|map('first') }}">{{ group }}</a>{% endfor %}
   </nav><small>Local lab</small>

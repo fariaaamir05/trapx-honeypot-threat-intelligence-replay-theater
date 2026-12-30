@@ -1,4 +1,4 @@
-# TRAPX: Unified Correlation
+# NexTrace: Unified Correlation
 
 ## Purpose
 Show one SSH connection as seen by Cowrie, Suricata and Windows Sysmon.
