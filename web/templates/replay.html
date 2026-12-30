@@ -197,6 +197,19 @@ document.addEventListener("keydown", e => {
 const wanted = /^#e(\d+)$/.exec(location.hash);
 show(wanted && Number(wanted[1]) < rows.length ? Number(wanted[1]) : 0);
 </script>
+<h3>Unified timeline (UTC)</h3>
+<p class="note">Sysmon times come from the attack laptop's clock, which may differ from Kali's.</p>
+<table style="width:100%">
+  <thead><tr><th>Time</th><th>Source</th><th>Event</th><th>Detail</th></tr></thead>
+  <tbody>
+    {% for i in timeline %}
+    <tr><td>{{ i.time }}</td><td>{{ i.source }}</td><td>{{ i.event }}</td><td>{{ i.detail }}</td></tr>
+    {% else %}
+    <tr><td colspan="4">No events.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
 <h3>Network record (Suricata)</h3>
 {% if network %}
 <table style="width:100%">

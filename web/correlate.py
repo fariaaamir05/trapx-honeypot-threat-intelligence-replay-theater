@@ -52,3 +52,34 @@ def correlate(cowrie_rows, suricata_rows, sysmon_rows=()):
                         "ip": c.get("src_ip"), "port": c.get("src_port"), "flow": best,
                         "process": sysmon_match(c, began, sysmon_rows)})
     return sorted(matches, key=lambda m: m["time"], reverse=True)
+
+
+def timeline(cowrie_rows, suricata_rows, sysmon_rows):
+    """One session's events from all three tools, in UTC time order."""
+    items, connect = [], None
+    for raw in cowrie_rows:
+        c = json.loads(raw)
+        name = c.get("eventid", "").replace("cowrie.", "")
+        if name == "session.connect":
+            connect = c
+        detail = c.get("input") or (f"user={c['username']}" if c.get("username") else "")
+        items.append((parse_time(c["timestamp"]), "Cowrie", name, detail))
+    if connect is None:
+        return []
+    for raw in suricata_rows:
+        e = json.loads(raw)
+        # a flow line is written after the connection ends, so use its start
+        when = (e.get("flow") or {}).get("start") if e.get("event_type") == "flow" else None
+        items.append((parse_time(when or e["timestamp"]), "Suricata", e.get("event_type"),
+                      f"{e.get('src_ip')}:{e.get('src_port')} to port {e.get('dest_port')}"))
+    began = parse_time(connect["timestamp"])
+    for s in sysmon_rows:
+        process = sysmon_match(connect, began, [s])
+        if process:
+            items.append((parse_time(s["timestamp"]).replace(tzinfo=timezone.utc), "Sysmon",
+                          "network connection", f"{process} on the attack laptop"))
+            break
+    items.sort(key=lambda i: i[0])
+    return [{"time": t.astimezone(timezone.utc).strftime("%H:%M:%S.%f")[:-3],
+             "source": source, "event": event, "detail": detail}
+            for t, source, event, detail in items]
