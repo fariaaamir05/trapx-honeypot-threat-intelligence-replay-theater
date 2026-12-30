@@ -2,6 +2,7 @@
 
 Run from the project folder: python3 ingestion/watch.py
 """
+import os
 import subprocess
 import sys
 import threading
@@ -51,14 +52,36 @@ def cycle(cwd, first=False, enrich=True):
     return True
 
 
+def import_logs(cwd, seen):
+    """Import Suricata's log and any new Sysmon export sent to the home folder."""
+    eve = Path(os.environ.get("SURICATA_EVE", "/var/log/suricata/eve.json"))
+    jobs = []
+    if eve.is_file() and os.access(eve, os.R_OK):
+        jobs.append(("ingestion/suricata_ingest.py", eve))
+    folder = Path(os.environ.get("SYSMON_DIR", Path.home()))
+    for export in sorted(folder.glob("sysmon-*.jsonl")):
+        if seen.get(export) != export.stat().st_mtime:
+            seen[export] = export.stat().st_mtime
+            jobs.append(("ingestion/sysmon_ingest.py", export))
+    for script, path in jobs:
+        result = subprocess.run([sys.executable, str(ROOT / script), str(path)], cwd=cwd,
+                                capture_output=True, text=True)
+        if result.returncode:
+            print(f"{script} failed: {(result.stderr.strip().splitlines() or ['?'])[-1]}")
+        elif not result.stdout.startswith("Imported 0 "):
+            print(time.strftime("%H:%M:%S"), result.stdout.strip())
+
+
 def main():
     print(f"watching every {SECONDS} seconds (Ctrl+C to stop)")
     first = True
+    seen = {}  # Sysmon export -> time it was last imported
     heartbeat = Path("data/watcher.heartbeat")  # the Live page reads its age
     threading.Thread(target=enricher, args=(Path.cwd(),), daemon=True).start()
     try:
         while True:
             cycle(Path.cwd(), first)
+            import_logs(Path.cwd(), seen)
             if Path("data/log/cowrie.json").is_file():
                 heartbeat.touch()
             first = False

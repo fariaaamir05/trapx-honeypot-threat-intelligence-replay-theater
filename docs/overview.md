@@ -34,7 +34,8 @@ Run the last three in separate terminals. Open http://127.0.0.1:5000.
 - Do not commit `replay.db`, logs or Sysmon exports
 
 ## Limitations
-- Suricata and Sysmon imports are manual
+- `watch.py` imports Suricata and any `~/sysmon-*.jsonl` automatically; on the attack laptop, run `tools/send_sysmon.ps1`
+- Sending from the attack laptop needs SSH on Kali; stop it afterwards
 - Laptop clocks can differ, which shifts Sysmon times
 - A match shows the records describe the same connection, not that it was malicious
 

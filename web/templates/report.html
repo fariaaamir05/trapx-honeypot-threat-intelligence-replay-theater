@@ -24,6 +24,8 @@
   <tr><th>Report generated</th><td>{{ generated }}</td></tr>
   {% for name, value in counts.items() %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}
 </table>
+<h2>Summary</h2>
+<ul>{% for line in summary %}<li>{{ line }}</li>{% endfor %}</ul>
 <h2>MITRE ATT&amp;CK (rule-based)</h2>
 <table>
   <tr><th>Technique</th><th>Evidence</th></tr>
@@ -46,6 +48,14 @@
   {% for e in events %}
   <tr class="{{ 'flagged' if e.flagged }}"><td>{{ e.time }}</td><td>{{ e.kind }}</td><td>{{ e.detail }}</td></tr>
   {% endfor %}
+</table>
+<h2>Unified timeline: Cowrie, Suricata, Sysmon (UTC)</h2>
+{% if offset %}<p class="warn">Sysmon's time is {{ offset|abs }} s {{ 'ahead of' if offset > 0 else 'behind' }} Kali's.</p>{% endif %}
+<table>
+  <tr><th>Time</th><th>Source</th><th>Event</th><th>Detail</th></tr>
+  {% for i in timeline %}
+  <tr><td class="short">{{ i.time }}</td><td>{{ i.source }}</td><td>{{ i.event }}</td><td class="long">{{ i.detail }}</td></tr>
+  {% else %}<tr><td colspan="4">No events.</td></tr>{% endfor %}
 </table>
 <h2>Notes</h2>
 <p>Login passwords are hidden. ATT&amp;CK mapping is rule-based and does not prove intent.

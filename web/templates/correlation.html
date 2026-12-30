@@ -21,7 +21,7 @@
       <td>{{ m.ip }}:{{ m.port }}</td>
       <td>{{ m.flow.types if m.flow else 'No match' }}</td>
       <td>{{ '%.2f s'|format(m.flow.gap) if m.flow else '-' }}</td>
-      <td>{{ m.process or '-' }}</td>
+      <td>{{ m.process or '-' }}{% if m.offset %} (clock {{ '%+d'|format(m.offset) }} s){% endif %}</td>
     </tr>
     {% else %}
     <tr><td colspan="6">No Cowrie sessions yet.</td></tr>

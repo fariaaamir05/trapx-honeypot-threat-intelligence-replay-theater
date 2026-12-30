@@ -18,7 +18,8 @@ sys.path.insert(0, str(ROOT / "ingestion"))
 from reconstruct import extract_indicators  # noqa: E402
 from mitre import map_session  # noqa: E402
 from ttylog import to_cast  # noqa: E402
-from correlate import correlate, timeline  # noqa: E402
+from correlate import (clock_offset, correlate, parse_time, sysmon_row,  # noqa: E402
+                       timeline)
 
 # Attempts on password hashes, SSH keys or cron (see the rules in mitre.py).
 CRITICAL = {"T1003.008", "T1098.004", "T1053.003"}
@@ -164,10 +165,42 @@ def network_for(session_id):
 def timeline_for(session_id):
     cowrie = query("SELECT raw_json FROM events WHERE session_id=? ORDER BY timestamp",
                    (session_id,))
-    windows = query("""SELECT timestamp, image, src_ip, src_port FROM sysmon_events
-                       WHERE event_id = 3 AND dest_port = '2222'""")
+    windows = query("""SELECT timestamp, image, src_ip, src_port, process_guid
+                       FROM sysmon_events WHERE event_id = 3 AND dest_port = '2222'""")
+    processes = query("""SELECT timestamp, process_guid, command_line, parent_image
+                         FROM sysmon_events WHERE event_id = 1""")
     return timeline([r["raw_json"] for r in cowrie],
-                    [r["raw_json"] for r in network_for(session_id)], windows)
+                    [r["raw_json"] for r in network_for(session_id)], windows, processes)
+
+
+def offset_for(session_id):
+    rows = query("""SELECT raw_json FROM events WHERE session_id=?
+                    AND raw_json LIKE '%cowrie.session.connect%'""", (session_id,))
+    if not rows:
+        return None
+    c = json.loads(rows[0]["raw_json"])
+    began = parse_time(c["timestamp"])
+    windows = query("""SELECT timestamp, src_ip, src_port FROM sysmon_events
+                       WHERE event_id = 3 AND dest_port = '2222'""")
+    return clock_offset(sysmon_row(c, began, windows), began)
+
+
+def summarize(data):
+    """A few plain lines about one session, built only from what was recorded."""
+    events = data["events"]
+    logins = [e["detail"] for e in events if e["kind"] == "login.success"]
+    failed = sum(e["kind"] == "login.failed" for e in events)
+    commands = [e["detail"] for e in events if e["kind"] == "command.input"]
+    risky = [e["detail"] for e in events if e["kind"] == "command.input" and e["flagged"]]
+    lines = [f"Connection from {data['src_ip']}.",
+             (f"Login succeeded ({logins[0]}) after {failed} failed attempt(s)." if logins
+              else f"No successful login; {failed} failed attempt(s)."),
+             (f"{len(commands)} command(s): {', '.join(commands[:8])}"
+              + (" ..." if len(commands) > 8 else "") if commands else "No commands were run.")]
+    if commands:
+        lines.append(f"Flagged by rules: {', '.join(risky[:8])}" if risky
+                     else "No command matched a risk rule.")
+    return lines
 
 
 def session_choices():
@@ -186,8 +219,10 @@ def theater():
 
 @app.route("/session/<session_id>")
 def replay(session_id):
-    return render_template("replay.html", choices=session_choices(),
-                           network=network_for(session_id), timeline=timeline_for(session_id), **session_data(session_id))
+    data = session_data(session_id)
+    return render_template("replay.html", choices=session_choices(), summary=summarize(data),
+                           offset=offset_for(session_id), network=network_for(session_id),
+                           timeline=timeline_for(session_id), **data)
 
 
 @app.route("/session/<session_id>/report")
@@ -198,7 +233,8 @@ def report(session_id):
               "Successful logins": kinds.count("login.success"),
               "Commands": kinds.count("command.input"),
               "File downloads": kinds.count("session.file_download")}
-    return render_template("report.html", counts=counts,
+    return render_template("report.html", counts=counts, summary=summarize(data),
+                           timeline=timeline_for(session_id), offset=offset_for(session_id),
                            origin=origin_of(session_id, data["src_ip"]),
                            generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), **data)
 
