@@ -198,17 +198,43 @@ const wanted = /^#e(\d+)$/.exec(location.hash);
 show(wanted && Number(wanted[1]) < rows.length ? Number(wanted[1]) : 0);
 </script>
 <h3>Unified timeline (UTC)</h3>
+<style>
+  .src-Cowrie td:nth-child(2) { color:#e0a25c; font-weight:bold }
+  .src-Suricata td:nth-child(2) { color:#5fb3d9; font-weight:bold }
+  .src-Sysmon td:nth-child(2) { color:#b394e6; font-weight:bold }
+  #tl-filters button { margin-right:6px }
+  #tl-filters button[aria-pressed="true"] { outline:2px solid currentColor }
+</style>
+<div id="tl-filters" style="margin-bottom:8px">
+  {% for s in ['All', 'Cowrie', 'Suricata', 'Sysmon'] %}
+  <button type="button" data-source="{{ s }}" aria-pressed="{{ 'true' if s == 'All' else 'false' }}">{{ s }}</button>
+  {% endfor %}
+</div>
 <p class="note">Sysmon times come from the attack laptop's clock, which may differ from Kali's.</p>
 <table style="width:100%">
   <thead><tr><th>Time</th><th>Source</th><th>Event</th><th>Detail</th></tr></thead>
   <tbody>
     {% for i in timeline %}
-    <tr><td>{{ i.time }}</td><td>{{ i.source }}</td><td>{{ i.event }}</td><td>{{ i.detail }}</td></tr>
+    <tr class="tl-row src-{{ i.source }}"><td>{{ i.time }}</td><td>{{ i.source }}</td><td>{{ i.event }}</td><td>{{ i.detail }}</td></tr>
     {% else %}
     <tr><td colspan="4">No events.</td></tr>
     {% endfor %}
   </tbody>
 </table>
+
+<script>
+document.querySelectorAll('#tl-filters button').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var source = button.dataset.source;
+    document.querySelectorAll('#tl-filters button').forEach(function (other) {
+      other.setAttribute('aria-pressed', other === button);
+    });
+    document.querySelectorAll('.tl-row').forEach(function (row) {
+      row.hidden = source !== 'All' && !row.classList.contains('src-' + source);
+    });
+  });
+});
+</script>
 
 <h3>Network record (Suricata)</h3>
 {% if network %}
